@@ -1,7 +1,7 @@
 # DataArc engine review
 
 Reviewed at commit `880905d`, 2026-12-27. The review itself changed no engine code. Afterwards
-findings 1 to 17, 19 and a new finding 21 were fixed in the working tree (13 files, not committed);
+findings 1 to 17, 19 and a new finding 21 were fixed, in the commit that added this file (13 source files);
 [Fixes](#fixes) says what changed and how each fix was checked. File and line references in the
 findings are those of commit `880905d`.
 
@@ -50,7 +50,7 @@ need no attacker at all. Findings 4 and 5 need only the ability to run SQL.
 
 ## Fixes
 
-All in the working tree on top of `880905d`. After the last change: `cargo test` passes in debug and
+All on top of `880905d`. After the last change: `cargo test` passes in debug and
 release (7 unit tests, 8 concurrency, 5 crash, 14 SQL), every probe was run again from an empty
 directory, and a 139-line script of unique-key statements (`unique.sql` in the probe crate) gives
 byte-identical output on the original and the fixed engine.
