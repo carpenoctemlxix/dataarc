@@ -264,6 +264,9 @@ struct Control {
     redo: u64,
     undo: u64,
     next_xid: u64,
+    /// Length of the catalog file in pages at the checkpoint; 0 if not recorded. The file
+    /// never shrinks, so finding it shorter means it was damaged.
+    cat_pages: u32,
 }
 const MAGIC: u64 = 0x3130_4352_4154_4144; // "DATARC01"
 
@@ -271,10 +274,13 @@ impl Control {
     fn read(f: &File) -> Option<Control> {
         (0..2)
             .filter_map(|i| {
-                let mut b = [0u8; 56];
-                if read_at(f, &mut b, i * 4096).ok()? != 56 || r64(&b, 0) != MAGIC || r32(&b, 48) != crc32c(0, &b[..48]) {
+                let mut b = [0u8; 64];
+                let n = read_at(f, &mut b, i * 4096).ok()?;
+                if n < 56 || r64(&b, 0) != MAGIC || r32(&b, 48) != crc32c(0, &b[..48]) {
                     return None;
                 }
+                // Files written by earlier versions end after the first checksum.
+                let cat_pages = if n == 64 && r32(&b, 60) == crc32c(0, &b[..60]) { r32(&b, 56) } else { 0 };
                 Some(Control {
                     seq: r64(&b, 8),
                     page_size: r32(&b, 16),
@@ -282,13 +288,14 @@ impl Control {
                     redo: r64(&b, 24),
                     undo: r64(&b, 32),
                     next_xid: r64(&b, 40),
+                    cat_pages,
                 })
             })
             .max_by_key(|c| c.seq)
     }
     /// Alternates between two slots, so a torn write leaves the previous state intact.
     fn write(&self, f: &File) -> Result<()> {
-        let mut b = [0u8; 56];
+        let mut b = [0u8; 64];
         w64(&mut b, 0, MAGIC);
         w64(&mut b, 8, self.seq);
         w32(&mut b, 16, self.page_size);
@@ -298,6 +305,9 @@ impl Control {
         w64(&mut b, 40, self.next_xid);
         let c = crc32c(0, &b[..48]);
         w32(&mut b, 48, c);
+        w32(&mut b, 56, self.cat_pages);
+        let c = crc32c(0, &b[..60]);
+        w32(&mut b, 60, c);
         write_at(f, &b, self.seq % 2 * 4096)?;
         f.sync_all()?;
         Ok(())
@@ -308,6 +318,7 @@ impl Control {
 
 /// The heap that stores table definitions.
 const CATALOG_REL: u32 = 1;
+const PAGE_SIZES: [usize; 4] = [4096, 8192, 16384, 32768];
 
 pub struct Database {
     pub name: String,
@@ -345,13 +356,18 @@ impl Default for Options {
 
 impl Database {
     pub fn create(dir: &Path, page_size: usize) -> Result<()> {
-        if ![4096, 8192, 16384, 32768].contains(&page_size) {
+        if !PAGE_SIZES.contains(&page_size) {
             return err!(Data, "page size must be 4096, 8192, 16384 or 32768");
         }
         std::fs::create_dir_all(dir)?;
         let f = OpenOptions::new().write(true).create(true).truncate(true).open(dir.join("control"))?;
         // The log starts past zero, so a zeroed page always looks older than any checkpoint.
-        Control { seq: 1, page_size: page_size as u32, next_rel: 2, redo: SEGMENT, undo: SEGMENT, next_xid: 1 }.write(&f)
+        Control { seq: 1, page_size: page_size as u32, next_rel: 2, redo: SEGMENT, undo: SEGMENT, next_xid: 1, cat_pages: 0 }.write(&f)?;
+        sync_dir(dir)?;
+        if let Some(up) = dir.parent() {
+            sync_dir(up)?;
+        }
+        Ok(())
     }
 
     pub fn open(name: &str, dir: &Path, opt: &Options) -> Result<Arc<Database>> {
@@ -364,6 +380,30 @@ impl Database {
             return err!(Corrupt, "database \"{name}\" has no valid control file");
         };
         let ps = ctl.page_size as usize;
+        if !PAGE_SIZES.contains(&ps) {
+            return err!(Corrupt, "the control file of database \"{name}\" names an unsupported page size ({ps})");
+        }
+        // The catalog decides which files belong to the database, so a catalog that went
+        // missing or lost its end must stop the open before anything is cleaned up.
+        let cat_path = dir.join(format!("{CATALOG_REL:08}.rel"));
+        match std::fs::metadata(&cat_path) {
+            Ok(m) if m.len() / (ps as u64) < ctl.cat_pages as u64 => {
+                return err!(
+                    Corrupt,
+                    "the catalog of database \"{name}\" is damaged: {} holds {} pages, the last checkpoint recorded {}",
+                    cat_path.display(),
+                    m.len() / ps as u64,
+                    ctl.cat_pages
+                );
+            }
+            Ok(_) => {}
+            // Only a database that was never opened has no catalog file yet.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && ctl.seq > 1 => {
+                return err!(Corrupt, "the catalog of database \"{name}\" is missing: {} does not exist", cat_path.display());
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.into()),
+        }
         let wal = Wal::open(dir, ctl.redo, ctl.redo);
         let store = Arc::new(Store {
             pool: BufferPool::new(ps, opt.pool_bytes / ps, wal.clone()),
@@ -390,7 +430,7 @@ impl Database {
             catalog: Default::default(),
             cat_heap,
             files: Mutex::new(files),
-            next_rel: AtomicU32::new(ctl.next_rel.max(max_rel + 1)),
+            next_rel: AtomicU32::new(ctl.next_rel.max(max_rel.saturating_add(1))),
             control: Mutex::new(ctl),
             control_file,
             _lock: lock,
@@ -421,9 +461,15 @@ impl Database {
         let mut map: FastMap<String, Arc<Table>> = Default::default();
         let mut used: FastSet<u32> = [CATALOG_REL].into_iter().collect();
         let (mut offs, mut slots) = (Vec::new(), Vec::new());
+        // Pages the last checkpoint wrote must still hold something.
+        let recorded = self.control.lock().unwrap().cat_pages;
+        let mut blank = 0;
         for pno in 0..self.cat_heap.rel.npages() {
             let mut defs = ColVec::new(Phys::Str);
             self.cat_heap.with_page(pno, |p| {
+                if pno < recorded && page::kind(p) == page::K_EMPTY {
+                    blank += 1;
+                }
                 Heap::visible(p, &snap.snap, &mut offs, Some(&mut slots));
                 self.cat_heap.decode(p, &offs, 1, &mut defs)
             })?;
@@ -434,9 +480,12 @@ impl Database {
                 };
                 used.insert(def.rel);
                 used.extend(def.indexes.iter().map(|i| i.rel));
-                let t = self.open_table(def, heap::tid(pno, *s as usize), None)?;
+                let t = self.open_table(def, heap::tid(pno, *s as usize), None, true)?;
                 map.insert(t.def.name.to_lowercase(), Arc::new(t));
             }
+        }
+        if recorded > 0 && blank == recorded {
+            return err!(Corrupt, "the catalog of database \"{}\" is damaged: every page of it is blank", self.name);
         }
         *self.catalog.write().unwrap() = map;
         drop(snap);
@@ -452,25 +501,38 @@ impl Database {
                 self.cat_heap.free(&all)?;
             }
         }
-        // Leftovers of tables whose creation never committed, or whose drop did.
+        // Leftovers of tables whose creation never committed, or whose drop did. They are
+        // kept if part of the catalog is blank: the definitions that would claim them may
+        // be what was lost.
         let mut files = self.files.lock().unwrap();
+        let mut top = used.iter().copied().max().unwrap_or(CATALOG_REL);
         for e in std::fs::read_dir(&self.dir)?.flatten() {
             let n = e.file_name();
             let Some(id) = n.to_str().and_then(|s| s.strip_suffix(".rel")?.parse::<u32>().ok()) else { continue };
-            if !used.contains(&id) {
+            top = top.max(id);
+            if !used.contains(&id) && blank == 0 {
                 match files.remove(&id) {
                     Some(r) => r.drop_file(),
                     None => std::fs::remove_file(e.path())?,
                 }
             }
         }
+        // The control file learns of new ids only at a checkpoint and the log only names
+        // relations whose pages it changed, so neither is enough to keep an id from being
+        // handed out twice after a crash. The catalog and the directory are.
+        self.next_rel.fetch_max(top.saturating_add(1), AcqRel);
         Ok(())
     }
 
-    fn rel(&self, id: u32) -> Result<Arc<RelFile>> {
+    /// `must_exist`: the relation belongs to a committed table, so its file has to be there.
+    fn rel(&self, id: u32, must_exist: bool) -> Result<Arc<RelFile>> {
         let mut f = self.files.lock().unwrap();
         if let Some(r) = f.get(&id) {
             return Ok(r.clone());
+        }
+        let path = self.dir.join(format!("{id:08}.rel"));
+        if must_exist && !path.exists() {
+            return err!(Corrupt, "{} is missing: the database is damaged", path.display());
         }
         let r = RelFile::open(&self.dir, id, self.store.pool.page_size)?;
         f.insert(id, r.clone());
@@ -478,12 +540,12 @@ impl Database {
     }
 
     /// Opens a table. `from` lends runtime state from the previous version of its definition.
-    fn open_table(&self, def: TableDef, cat_tid: Tid, from: Option<&Table>) -> Result<Table> {
+    fn open_table(&self, def: TableDef, cat_tid: Tid, from: Option<&Table>, committed: bool) -> Result<Table> {
         let (heap, shared) = match from {
             Some(t) => (t.heap.clone(), t.shared.clone()),
             None => {
                 let cols: Vec<_> = def.cols.iter().map(|c| (c.ty, !c.not_null)).collect();
-                let h = Heap::new(self.store.clone(), self.rel(def.rel)?, RowLayout::new(&cols));
+                let h = Heap::new(self.store.clone(), self.rel(def.rel, committed)?, RowLayout::new(&cols));
                 (Arc::new(h), Default::default())
             }
         };
@@ -492,7 +554,7 @@ impl Database {
             let old = from.and_then(|t| t.indexes.iter().find(|i| i.def.rel == d.rel));
             indexes.push(match old {
                 Some(i) => i.clone(),
-                None => Arc::new(Index { def: d.clone(), tree: BTree::open(self.store.clone(), self.rel(d.rel)?)? }),
+                None => Arc::new(Index { def: d.clone(), tree: BTree::open(self.store.clone(), self.rel(d.rel, committed)?)? }),
             });
         }
         Ok(Table { def, heap, indexes, shared, cat_tid })
@@ -533,11 +595,23 @@ impl Database {
         }
     }
 
+    /// Ends a transaction whose commit or rollback failed halfway, so that it does not
+    /// keep its locks for good. Writing stops: only a reopen can tell what became of it.
+    pub fn abandon(&self, mut txn: Txn) {
+        txn.snap = None;
+        self.store.wal.poison();
+        self.store.txns.abandon(txn.owner, &txn.locks);
+    }
+
     pub fn commit(&self, mut txn: Txn) -> Result<()> {
         if let Some(w) = &txn.writer {
             if w.active.first_lsn.load(Relaxed) != 0 {
-                let lsn = self.store.wal.log(w.active.xid, None, Rec::Commit, &mut [], false, &[])?;
-                self.store.wal.flush(lsn)?;
+                let wal = &self.store.wal;
+                let logged = wal.log(w.active.xid, None, Rec::Commit, &mut [], false, &[]).and_then(|lsn| wal.flush(lsn));
+                if let Err(e) = logged {
+                    self.abandon(txn);
+                    return Err(e);
+                }
             }
         }
         if !txn.overlay.is_empty() {
@@ -561,10 +635,23 @@ impl Database {
     }
 
     pub fn rollback(&self, mut txn: Txn) -> Result<()> {
+        if txn.writer.is_some() {
+            if let Err(e) = self.store.wal.stopped() {
+                // Undoing could not be logged, and would touch pages that may be half changed.
+                self.abandon(txn);
+                return Err(e);
+            }
+        }
         if let Some(w) = &mut txn.writer {
-            w.undo.rollback_to(0, w.active.xid)?;
-            if w.active.first_lsn.load(Relaxed) != 0 {
-                self.store.wal.log(w.active.xid, None, Rec::Abort, &mut [], false, &[])?;
+            let undone = w.undo.rollback_to(0, w.active.xid).and_then(|_| {
+                if w.active.first_lsn.load(Relaxed) != 0 {
+                    self.store.wal.log(w.active.xid, None, Rec::Abort, &mut [], false, &[])?;
+                }
+                Ok(())
+            });
+            if let Err(e) = undone {
+                self.abandon(txn);
+                return Err(e);
             }
         }
         txn.snap = None;
@@ -584,6 +671,7 @@ impl Database {
     /// Reverts everything after `mark`, keeping the transaction open.
     pub fn rollback_statement(&self, txn: &mut Txn, mark: usize) -> Result<()> {
         if let Some(w) = &mut txn.writer {
+            self.store.wal.stopped()?;
             w.undo.rollback_to(mark, w.active.xid)?;
         }
         Ok(())
@@ -652,7 +740,10 @@ impl Database {
     // ------------------------------------------------------------ schema changes
 
     fn new_rel(&self, txn: &mut Txn) -> Result<Arc<RelFile>> {
-        let r = self.rel(self.next_rel.fetch_add(1, AcqRel))?;
+        let Ok(id) = self.next_rel.try_update(AcqRel, Acquire, |n| n.checked_add(1)) else {
+            return err!(Other, "database \"{}\" has no relation ids left", self.name);
+        };
+        let r = self.rel(id, false)?;
         txn.created.push(r.clone());
         Ok(r)
     }
@@ -717,7 +808,7 @@ impl Database {
             def.indexes.push(IndexDef { name: iname, rel: rel.id, cols: icols, unique, primary });
         }
         let tid = self.store_def(txn, Some(&def), None)?;
-        let t = Arc::new(self.open_table(def, tid, None)?);
+        let t = Arc::new(self.open_table(def, tid, None, false)?);
         t.shared.identity.store(1, Release);
         txn.overlay.insert(key, Some(t.clone()));
         Ok(t)
@@ -755,7 +846,7 @@ impl Database {
         let tid = self.store_def(txn, Some(&def), Some(&t))?;
         txn.dropped.push(t.heap.rel.clone());
         txn.dropped.extend(t.indexes.iter().map(|i| i.tree.rel.clone()));
-        let n = self.open_table(def, tid, None)?;
+        let n = self.open_table(def, tid, None, false)?;
         n.shared.identity.store(1, Release);
         txn.overlay.insert(name.to_lowercase(), Some(Arc::new(n)));
         Ok(())
@@ -861,7 +952,7 @@ impl Database {
         }
         BTree::build(&self.store, &rel, &all)?;
         let tid = self.store_def(txn, Some(&def), Some(&t))?;
-        let nt = self.open_table(def, tid, Some(&t))?;
+        let nt = self.open_table(def, tid, Some(&t), false)?;
         txn.overlay.insert(table.to_lowercase(), Some(Arc::new(nt)));
         Ok(())
     }
@@ -878,7 +969,7 @@ impl Database {
         def.indexes.remove(i);
         let tid = self.store_def(txn, Some(&def), Some(&t))?;
         txn.dropped.push(t.indexes[i].tree.rel.clone());
-        let nt = self.open_table(def, tid, Some(&t))?;
+        let nt = self.open_table(def, tid, Some(&t), false)?;
         txn.overlay.insert(table.to_lowercase(), Some(Arc::new(nt)));
         Ok(())
     }
@@ -889,13 +980,21 @@ impl Database {
     pub fn checkpoint(&self) -> Result<()> {
         let mut c = self.control.lock().unwrap();
         let wal = &self.store.wal;
+        // Once the log has stopped, pages in memory can no longer be trusted, and moving
+        // the redo point past their last logged image would make them permanent.
+        wal.stopped()?;
         let (redo, undo) = wal.begin_checkpoint(|| self.store.txns.oldest_first_lsn());
         self.store.pool.flush_all()?;
         let files: Vec<_> = self.files.lock().unwrap().values().cloned().collect();
         for f in files {
             f.sync()?;
         }
+        // From here on the log no longer recreates these files, so their names have to last.
+        sync_dir(&self.dir)?;
         wal.flush(redo)?;
+        // Wait out changes that are between failing and stopping the log, then look again.
+        let _gate = wal.gate.write().unwrap_or_else(|e| e.into_inner());
+        wal.stopped()?;
         let next = Control {
             seq: c.seq + 1,
             page_size: c.page_size,
@@ -903,6 +1002,8 @@ impl Database {
             redo,
             undo,
             next_xid: self.store.txns.next_xid(),
+            // Read after the sync above, so the file is at least this long on disk.
+            cat_pages: self.cat_heap.rel.disk_pages(c.page_size as usize)?,
         };
         next.write(&self.control_file)?;
         *c = next;
@@ -1097,8 +1198,17 @@ fn recover(dir: &Path, store: Arc<Store>, ctl: &Control, files: &mut FastMap<u32
     let mut open: FastMap<u64, Open> = Default::default();
     let (mut max_xid, mut max_rel) = (0, 0);
     store.wal.recovering.store(true, Release);
-    while let Some(r) = rd.next() {
+    let damaged = |lsn: u64, what: &str| Error::new(ErrKind::Corrupt, format!("the log record at position {lsn} is damaged: {what}"));
+    while let Some(r) = rd.next()? {
         max_xid = max_xid.max(r.txn);
+        let framed = match r.kind {
+            Rec::Commit | Rec::Abort | Rec::Pages => r.body.is_empty(),
+            Rec::BtInsert | Rec::BtDelete => btree::framed(r.kind, r.body),
+            k => heap::framed(k, r.body),
+        };
+        if !framed {
+            return Err(damaged(r.lsn, "its content is cut short"));
+        }
         match r.kind {
             Rec::Commit | Rec::Abort => {
                 open.remove(&r.txn);
@@ -1138,10 +1248,18 @@ fn recover(dir: &Path, store: Arc<Store>, ctl: &Control, files: &mut FastMap<u32
                 } else if page::lsn(&g) >= r.end {
                     continue;
                 }
-                match r.kind {
+                // Replay relies on the page being in the state the record was written
+                // for. Where it is not, the code fails an index or a subtraction.
+                let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match r.kind {
                     Rec::BtInsert | Rec::BtDelete => btree::redo(&mut g, r.kind, r.body),
                     k => heap::redo(&mut g, k, r.txn, r.body),
+                }));
+                if done.is_err() {
+                    return Err(damaged(r.lsn, "it does not fit the page it changes"));
                 }
+            }
+            if !page::well_formed(&g) {
+                return Err(damaged(r.lsn, "it leaves a malformed page behind"));
             }
             page::set_lsn(&mut g, r.end);
             g.mark_dirty();
@@ -1158,7 +1276,7 @@ fn recover(dir: &Path, store: Arc<Store>, ctl: &Control, files: &mut FastMap<u32
     let store = Arc::new(Store {
         pool: store.pool.clone(),
         wal: store.wal.clone(),
-        txns: TxnMgr::new(ctl.next_xid.max(max_xid + 1)),
+        txns: TxnMgr::new(ctl.next_xid.max(max_xid.saturating_add(1))),
     });
     // Undo is logged like any rollback, so a crash during recovery is just another crash.
     let losers: Vec<_> = open.into_iter().map(|(x, o)| (store.txns.adopt(x, o.first), o.ops)).collect();

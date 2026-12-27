@@ -91,6 +91,8 @@ pub struct TxnMgr {
     inner: Mutex<Inner>,
     cv: Condvar,
     pub deadlocks: AtomicU64,
+    /// Set once a transaction was abandoned. It never ends, so nobody may wait for one.
+    halted: AtomicBool,
 }
 
 impl TxnMgr {
@@ -106,6 +108,7 @@ impl TxnMgr {
             }),
             cv: Condvar::new(),
             deadlocks: AtomicU64::new(0),
+            halted: AtomicBool::new(false),
         })
     }
 
@@ -157,6 +160,16 @@ impl TxnMgr {
         if wake {
             self.cv.notify_all();
         }
+    }
+
+    /// Gives up on a transaction whose commit or rollback failed halfway. Its changes
+    /// are neither undone nor known to be durable, so it stays in the active set and
+    /// nobody sees them. Its locks are released. The log has stopped by then; reopening
+    /// the database settles what became of the transaction.
+    pub fn abandon(&self, owner: u64, locks: &[(String, LockMode)]) {
+        self.halted.store(true, Release);
+        self.finish(None, owner, locks);
+        self.cv.notify_all();
     }
 
     pub fn snapshot(self: &Arc<Self>, own: Option<u64>) -> SnapGuard {
@@ -216,6 +229,9 @@ impl TxnMgr {
         let mut i = self.inner.lock().unwrap();
         loop {
             let Some(owner) = i.active.iter().find(|a| a.xid == xid).map(|a| a.owner) else { return Ok(()) };
+            if self.halted.load(Acquire) {
+                return err!(Io, "the database stopped writing after an earlier failure; reopen it to recover");
+            }
             i = self.block(i, me, vec![owner], cancel)?;
         }
     }

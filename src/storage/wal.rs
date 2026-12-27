@@ -74,6 +74,13 @@ pub struct Wal {
     pub syncs: AtomicU64,
     /// Whether a background thread is writing the buffer out.
     draining: AtomicBool,
+    /// Held shared by changes that span several pages and can fail halfway, until they
+    /// have either been logged or stopped the log. A checkpoint takes it exclusively
+    /// before it commits to its result, so it cannot slip in between a failure and the
+    /// stop and make half a change permanent.
+    pub gate: std::sync::RwLock<()>,
+    /// Set when pages in memory may be half changed. See `distrust`.
+    suspect: AtomicBool,
     me: Weak<Wal>,
 }
 
@@ -93,6 +100,8 @@ impl Wal {
             failed: AtomicBool::new(false),
             syncs: AtomicU64::new(0),
             draining: AtomicBool::new(false),
+            gate: std::sync::RwLock::new(()),
+            suspect: AtomicBool::new(false),
             me: me.clone(),
         })
     }
@@ -125,8 +134,29 @@ impl Wal {
     }
 
     /// Refuses all further writes. Data on disk stays consistent and recovers on reopen.
+    /// Pages in memory may hold changes the log knows nothing of, so from here on no
+    /// page is written and no checkpoint completes: see `flush` and `stopped`.
     pub fn poison(&self) {
         self.failed.store(true, Release);
+    }
+    /// Stops the log because a change broke off in the middle: a page, or a group of
+    /// pages that belong together, may be half changed in memory. Unlike after a failed
+    /// log write, even reading is unsafe from here on, so statements are refused too.
+    pub fn distrust(&self) {
+        self.suspect.store(true, Release);
+        self.poison();
+    }
+    pub fn trusted(&self) -> Result<()> {
+        if self.suspect.load(Acquire) {
+            return err!(Io, "the database stopped after an internal failure; reopen it to recover");
+        }
+        Ok(())
+    }
+    pub fn stopped(&self) -> Result<()> {
+        if self.failed.load(Acquire) {
+            return err!(Io, "the write-ahead log failed earlier; reopen the database to recover");
+        }
+        Ok(())
     }
 
     pub fn end(&self) -> u64 {
@@ -258,6 +288,8 @@ impl Wal {
                     let f = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(seg_path(&self.dir, seg))?;
                     if f.metadata()?.len() < SEGMENT {
                         f.set_len(SEGMENT)?;
+                        // Likely new. Commits written to it must not vanish with its name.
+                        sync_dir(&self.dir)?;
                     }
                     w.file = Some(f);
                     w.seg = seg;
@@ -284,6 +316,9 @@ impl Wal {
 
     /// Makes the log durable up to `lsn`.
     pub fn flush(&self, lsn: u64) -> Result<()> {
+        // Page writes ask here first. After a failure a page may carry unlogged changes
+        // under an LSN that is long durable, so the answer has to be no, whatever the LSN.
+        self.stopped()?;
         if self.flushed.load(Acquire) >= lsn {
             return Ok(());
         }
@@ -322,6 +357,11 @@ impl Wal {
                 let _ = std::fs::remove_file(&p);
             }
         }
+        // A renamed segment is written to next. If its new name were lost, the commits in
+        // it would be too, so the writer stays locked until the names are safe.
+        if sync_dir(&self.dir).is_err() {
+            self.poison();
+        }
     }
 
     /// Cuts everything from `lsn` on, so remains of a torn tail can never be replayed.
@@ -339,6 +379,7 @@ impl Wal {
             f.set_len(SEGMENT)?;
             f.sync_all()?;
         }
+        sync_dir(&self.dir)?;
         Ok(())
     }
 }
@@ -384,11 +425,12 @@ impl WalReader {
         WalReader { dir: dir.to_path_buf(), pos, page_size, win: Vec::new(), win_start: pos, file: None }
     }
 
-    /// Makes `n` bytes at `pos` available in the window.
-    fn need(&mut self, n: usize) -> bool {
+    /// Makes `n` bytes at `pos` available in the window. False where the log ends. A
+    /// failed read is an error and not an end: recovery cuts the log where reading stops.
+    fn need(&mut self, n: usize) -> Result<bool> {
         let off = (self.pos - self.win_start) as usize;
         if off + n <= self.win.len() {
-            return true;
+            return Ok(true);
         }
         self.win.drain(..off);
         self.win_start = self.pos;
@@ -398,56 +440,81 @@ impl WalReader {
             if self.file.as_ref().map(|f| f.0) != Some(seg) {
                 match File::open(seg_path(&self.dir, seg)) {
                     Ok(f) => self.file = Some((seg, f)),
-                    Err(_) => return false,
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+                    Err(e) => return Err(e.into()),
                 }
             }
             let off = at % SEGMENT;
             let want = ((SEGMENT - off) as usize).min((4 << 20).max(n - self.win.len()));
             let old = self.win.len();
             self.win.resize(old + want, 0);
-            let got = read_at(&self.file.as_ref().unwrap().1, &mut self.win[old..], off).unwrap_or(0);
-            self.win.truncate(old + got);
-            if got == 0 {
-                return false;
+            let got = read_at(&self.file.as_ref().unwrap().1, &mut self.win[old..], off);
+            self.win.truncate(old + *got.as_ref().unwrap_or(&0));
+            if got? == 0 {
+                return Ok(false);
             }
         }
-        true
+        Ok(true)
     }
 
-    /// Returns the next intact record, or None at the end of the log.
-    pub fn next(&mut self) -> Option<Record<'_>> {
-        if !self.need(REC_HDR) {
-            return None;
+    /// Returns the next intact record, or None at the end of the log: where the next
+    /// bytes are not a record written for that position. A record that is intact but
+    /// makes no sense is an error. It is no torn write, and replay must not index by it.
+    pub fn next(&mut self) -> Result<Option<Record<'_>>> {
+        if !self.need(REC_HDR)? {
+            return Ok(None);
         }
         let off = (self.pos - self.win_start) as usize;
         let h = &self.win[off..off + REC_HDR];
         let len = r32(h, 0) as usize;
-        if len < REC_HDR || len as u64 > SEGMENT || r64(h, 8) != self.pos || !self.need(len) {
-            return None;
+        if len < REC_HDR || len as u64 > SEGMENT || r64(h, 8) != self.pos || !self.need(len)? {
+            return Ok(None);
         }
         let off = (self.pos - self.win_start) as usize;
         let r = &self.win[off..off + len];
         if crc32c(len as u32, &r[16..]) != r32(r, 4) {
-            return None;
+            return Ok(None);
         }
-        let kind = Rec::from(r[24])?;
+        let lsn = self.pos;
+        let bad = |what: &str| Err(Error::new(ErrKind::Corrupt, format!("the log record at position {lsn} is damaged: {what}")));
+        let Some(kind) = Rec::from(r[24]) else { return bad("unknown kind") };
+        let n = r[25] as usize;
+        let right = match kind {
+            Rec::Commit | Rec::Abort => n == 0,
+            Rec::Pages => n >= 1,
+            _ => n == 1,
+        };
+        if !right {
+            return bad("wrong number of pages");
+        }
         let mut o = REC_HDR;
-        let mut pages = Vec::with_capacity(r[25] as usize);
-        for _ in 0..r[25] {
+        let mut pages = Vec::with_capacity(n);
+        for _ in 0..n {
+            if o + 9 > len {
+                return bad("page list is cut short");
+            }
             let (rel, pno, mode) = (r32(r, o), r32(r, o + 4), r[o + 8]);
             o += 9;
+            if rel == 0 || pno >= super::buffer::MAX_PAGES || mode > P_INIT || (kind == Rec::Pages && mode != P_IMAGE) {
+                return bad("impossible page reference");
+            }
             let mut image = None;
             if mode == P_IMAGE {
+                if o + 4 > len {
+                    return bad("page image is cut short");
+                }
                 let (lo, hi) = (r16(r, o) as usize, r16(r, o + 2) as usize);
+                if lo > hi || hi > self.page_size || o + 4 + lo + (self.page_size - hi) > len {
+                    return bad("page image is cut short");
+                }
                 let n = lo + (self.page_size - hi);
                 image = Some((lo, hi, &r[o + 4..o + 4 + n]));
                 o += 4 + n;
             }
             pages.push(PageRef { rel, pno, init: mode == P_INIT, image });
         }
-        let lsn = self.pos;
         self.pos += len as u64;
-        Some(Record { lsn, end: lsn + len as u64, txn: r64(r, 16), kind, pages, body: &r[o..] })
+        Ok(Some(Record { lsn, end: lsn + len as u64, txn: r64(r, 16), kind, pages, body: &r[o..] }))
     }
 }
 

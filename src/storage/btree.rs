@@ -19,6 +19,9 @@ use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 const TID_LEN: usize = 6;
 const M_ROOT: usize = 48;
 const M_FREE: usize = 52;
+/// More levels than a tree over the largest possible file has. A descent that takes
+/// more steps is following damaged child pointers in a circle.
+const MAX_HEIGHT: usize = 64;
 
 #[inline(always)]
 fn next(p: &[u8]) -> u32 {
@@ -106,6 +109,20 @@ pub fn redo(p: &mut [u8], kind: Rec, body: &[u8]) {
         Rec::BtDelete => body.chunks_exact(2).for_each(|c| remove_item(p, r16(c, 0) as usize)),
         _ => unreachable!(),
     }
+}
+
+/// Whether a record body has the shape `redo` takes apart.
+pub fn framed(kind: Rec, mut b: &[u8]) -> bool {
+    if kind != Rec::BtInsert {
+        return b.len() % 2 == 0;
+    }
+    while !b.is_empty() {
+        if b.len() < 4 || r16(b, 2) as usize > b.len() - 4 {
+            return false;
+        }
+        b = &b[4 + r16(b, 2) as usize..];
+    }
+    true
 }
 
 pub fn push_tid(out: &mut Vec<u8>, t: Tid) {
@@ -227,25 +244,38 @@ impl BTree {
     /// Finds the leaf responsible for `k`. The caller holds the tree lock.
     fn find_leaf(&self, k: &[u8]) -> Result<u32> {
         let mut pno = self.root.load(Acquire);
-        loop {
+        for _ in 0..MAX_HEIGHT {
             let pin = self.store.pool.pin(&self.rel, pno)?;
-            let p = unsafe { pin.unlatched() };
-            if kind(p) != K_INNER {
+            // A leaf may be changing under its latch right now, so only its kind is
+            // looked at, and not through a reference to the whole page.
+            if unsafe { pin.kind_unlatched() } != K_INNER {
                 return Ok(pno);
+            }
+            let p = unsafe { pin.unlatched() };
+            if nslots(p) == 0 {
+                break;
             }
             pno = child(p, route(p, k));
         }
+        Err(self.damaged())
     }
     fn last_leaf(&self) -> Result<u32> {
         let mut pno = self.root.load(Acquire);
-        loop {
+        for _ in 0..MAX_HEIGHT {
             let pin = self.store.pool.pin(&self.rel, pno)?;
-            let p = unsafe { pin.unlatched() };
-            if kind(p) != K_INNER {
+            if unsafe { pin.kind_unlatched() } != K_INNER {
                 return Ok(pno);
+            }
+            let p = unsafe { pin.unlatched() };
+            if nslots(p) == 0 {
+                break;
             }
             pno = child(p, nslots(p) - 1);
         }
+        Err(self.damaged())
+    }
+    fn damaged(&self) -> Error {
+        Error::new(ErrKind::Corrupt, format!("index file {} is damaged: its pages do not form a tree", self.rel.path.display()))
     }
 
     fn log_leaf(&self, kind: Rec, g: &mut WriteGuard, body: &mut Vec<u8>) -> Result<()> {
@@ -289,7 +319,41 @@ impl BTree {
                     let same = |j: usize| item(&g, j).starts_with(key);
                     let clear = (if pos > 0 { !same(pos - 1) } else { prev(&g) == 0 })
                         && (if pos < n { !same(pos) } else { next(&g) == 0 });
-                    if !clear {
+                    // Equal keys that all sit on this leaf are checked right here. That is
+                    // the usual case: an UPDATE adds a version next to the one it replaces.
+                    // Reading the rows while the leaf is latched cannot deadlock, because
+                    // nobody holds a table page while waiting for an index page.
+                    let (mut lo, mut hi) = (pos, pos);
+                    while lo > 0 && same(lo - 1) {
+                        lo -= 1;
+                    }
+                    while hi < n && same(hi) {
+                        hi += 1;
+                    }
+                    let whole = (lo > 0 || prev(&g) == 0) && (hi < n || next(&g) == 0);
+                    let mut checked = false;
+                    if !clear && whole {
+                        let rivals: Vec<Tid> = (lo..hi).map(|j| entry_tid(item(&g, j))).collect();
+                        let mut verdict = Ok(None);
+                        for t in rivals {
+                            match check.unwrap()(t, key) {
+                                Ok(KeyState::Free) => {}
+                                Ok(KeyState::Taken) => verdict = Ok(Some(InsertStop::Duplicate(entry_tid(e)))),
+                                Ok(KeyState::Pending(x)) => verdict = Ok(Some(InsertStop::Pending(x))),
+                                Err(x) => verdict = Err(x),
+                            }
+                            if !matches!(verdict, Ok(None)) {
+                                break;
+                            }
+                        }
+                        if !matches!(verdict, Ok(None)) {
+                            // Entries already placed on this leaf stay, so they get logged.
+                            self.log_leaf(Rec::BtInsert, &mut g, &mut body)?;
+                            return verdict.map(|stop| stop.map(|s| (i, s)));
+                        }
+                        checked = true;
+                    }
+                    if !clear && !checked {
                         // Equal keys may exist here or next door. Look them all up; the
                         // stripe keeps rivals out in the meantime.
                         self.log_leaf(Rec::BtInsert, &mut g, &mut body)?;
@@ -348,8 +412,10 @@ impl BTree {
     /// Inserts one entry under the exclusive lock, splitting as needed.
     fn insert_split(&self, e: &[u8]) -> Result<()> {
         // A failure halfway leaves changed but unlogged pages in memory. Stop all writing
-        // then; reopening the database restores the last consistent state.
-        self.split_inner(e).inspect_err(|_| self.store.wal.poison())
+        // then; reopening the database restores the last consistent state. The gate keeps
+        // a checkpoint from completing between the failure and the stop.
+        let _gate = self.store.wal.gate.read().unwrap_or_else(|e| e.into_inner());
+        self.split_inner(e).inspect_err(|_| self.store.wal.distrust())
     }
 
     fn split_inner(&self, e: &[u8]) -> Result<()> {
@@ -362,6 +428,9 @@ impl BTree {
             let g = pool.read(&self.rel, pno)?;
             if kind(&g) != K_INNER {
                 break;
+            }
+            if path.len() == MAX_HEIGHT || nslots(&g) == 0 {
+                return Err(self.damaged());
             }
             let i = route(&g, e);
             rightmost &= i + 1 == nslots(&g);
@@ -530,7 +599,8 @@ impl BTree {
 
     /// Takes the empty leaf responsible for `k` out of the tree and onto the free list.
     fn unlink_empty(&self, k: &[u8]) -> Result<()> {
-        self.unlink_inner(k).inspect_err(|_| self.store.wal.poison())
+        let _gate = self.store.wal.gate.read().unwrap_or_else(|e| e.into_inner());
+        self.unlink_inner(k).inspect_err(|_| self.store.wal.distrust())
     }
 
     fn unlink_inner(&self, k: &[u8]) -> Result<()> {
@@ -538,10 +608,13 @@ impl BTree {
         let pool = &self.store.pool;
         let mut parent = None;
         let mut pno = self.root.load(Acquire);
-        loop {
+        for depth in 0.. {
             let g = pool.read(&self.rel, pno)?;
             if kind(&g) != K_INNER {
                 break;
+            }
+            if depth == MAX_HEIGHT || nslots(&g) == 0 {
+                return Err(self.damaged());
             }
             let i = route(&g, k);
             parent = Some((pno, i));
@@ -733,11 +806,14 @@ pub struct Cursor {
     done: bool,
     /// Next leaf, and the tree version for which that pointer is good.
     at: Option<(u32, u64)>,
+    /// Leaves in a row that gave nothing. More of them than the file has pages means
+    /// the sibling pointers run in a circle.
+    idle: u32,
 }
 impl Cursor {
     pub fn new(lo: Vec<u8>, hi: Option<Vec<u8>>, desc: bool) -> Cursor {
         let done = hi.as_ref().is_some_and(|h| *h <= lo);
-        Cursor { lo, hi, desc, done, at: None }
+        Cursor { lo, hi, desc, done, at: None, idle: 0 }
     }
 
     /// Appends the TIDs of the next leaf. Returns false once the range is exhausted.
@@ -752,7 +828,7 @@ impl Cursor {
                 Some(h) => t.find_leaf(h)?,
                 None => t.last_leaf()?,
             };
-            loop {
+            for _ in 0..=t.rel.npages() {
                 let g = t.store.pool.read(&t.rel, pno)?;
                 let n = self.hi.as_ref().map_or(nslots(&g), |h| lower_bound(&g, h));
                 if n == 0 {
@@ -775,6 +851,8 @@ impl Cursor {
                 self.hi = Some(item(&g, 0).to_vec());
                 return Ok(true);
             }
+            // Every page was passed without finding an entry or the first leaf.
+            return Err(t.damaged());
         }
         let (pno, resumed) = match self.at {
             Some((p, v)) if v == version => (p, true),
@@ -782,11 +860,21 @@ impl Cursor {
         };
         let g = t.store.pool.read(&t.rel, pno)?;
         let n = nslots(&g);
+        // A right sibling holds only larger entries: `lo` is by now the smallest key
+        // past the last entry returned. Anything else is a damaged sibling pointer, and
+        // following it could go on forever.
+        if resumed && n > 0 && item(&g, 0) < &self.lo[..] {
+            return Err(t.damaged());
+        }
         let from = if resumed { 0 } else { lower_bound(&g, &self.lo) };
         let to = self.hi.as_ref().map_or(n, |h| if n > 0 && item(&g, n - 1) < &h[..] { n } else { lower_bound(&g, h) });
         out.reserve(to.saturating_sub(from));
         for i in from..to {
             out.push(entry_tid(item(&g, i)));
+        }
+        self.idle = if to > from { 0 } else { self.idle + 1 };
+        if self.idle > t.rel.npages() {
+            return Err(t.damaged());
         }
         if to < n || next(&g) == 0 {
             self.done = true;

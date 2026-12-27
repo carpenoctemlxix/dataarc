@@ -19,6 +19,8 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock, RwLockReadGuard, RwLockWriteGuard}
 const NONE: u32 = u32::MAX;
 const EVICT: u32 = 1 << 31;
 const FAN: usize = 1024;
+/// What the page table of a relation can address.
+pub const MAX_PAGES: u32 = (FAN * FAN * FAN) as u32;
 
 #[cfg(windows)]
 pub fn read_at(f: &File, buf: &mut [u8], off: u64) -> std::io::Result<usize> {
@@ -109,6 +111,10 @@ impl RelFile {
     #[inline]
     pub fn npages(&self) -> u32 {
         self.npages.load(Acquire)
+    }
+    /// Whole pages the file holds on disk right now.
+    pub fn disk_pages(&self, page_size: usize) -> Result<u32> {
+        Ok((self.file.metadata()?.len() / page_size as u64).min(u32::MAX as u64) as u32)
     }
     /// Used by recovery, which may replay records for pages the file does not have yet.
     pub fn ensure_pages(&self, n: u32) {
@@ -202,6 +208,13 @@ impl<'a> Pin<'a> {
     pub unsafe fn unlatched(&self) -> &[u8] {
         std::slice::from_raw_parts(self.pool.ptr(self.f), self.pool.page_size)
     }
+    /// The page kind, read without latching and without a reference to the page. Sound
+    /// for any page whose kind cannot change while the caller looks: one that is part
+    /// of a tree whose lock the caller holds.
+    #[inline]
+    pub unsafe fn kind_unlatched(&self) -> u16 {
+        u16::from_le((self.pool.ptr(self.f).add(12) as *const u16).read_unaligned())
+    }
 }
 
 pub struct ReadGuard<'a> {
@@ -219,6 +232,17 @@ impl Deref for ReadGuard<'_> {
 pub struct WriteGuard<'a> {
     _latch: RwLockWriteGuard<'a, ()>,
     pin: Pin<'a>,
+}
+impl Drop for WriteGuard<'_> {
+    /// A panic that unwinds through a latched page may leave it half changed and the
+    /// change unlogged. Sessions catch panics and carry on, so the database is stopped
+    /// here, before the latch opens: the page is then never written, nobody reads it,
+    /// and a reopen restores it.
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            self.pin.pool.wal.distrust();
+        }
+    }
 }
 impl WriteGuard<'_> {
     pub fn mark_dirty(&self) {
@@ -336,6 +360,15 @@ impl BufferPool {
 
     #[cold]
     fn pin_slow(&self, rel: &Arc<RelFile>, pno: u32) -> Result<Pin<'_>> {
+        // Page numbers also arrive from pages: child and sibling pointers, row addresses.
+        // One that names no page is damage, and past the page table's reach it would be
+        // taken for another page.
+        if pno >= rel.npages() || pno >= MAX_PAGES {
+            return Err(Error::new(
+                ErrKind::Corrupt,
+                format!("{} has no page {pno}: a reference to it is damaged", rel.path.display()),
+            ));
+        }
         let tag = tag_of(rel.id, pno);
         let _io = self.io[(hash_u64(tag) & 255) as usize].lock().unwrap();
         let slot = rel.map.get(pno);
@@ -363,14 +396,16 @@ impl BufferPool {
             Err(e) => return release(e.into()),
         }
         self.reads.fetch_add(1, Relaxed);
-        if !page::verify(buf) {
+        let sound = page::verify(buf);
+        if !sound || !page::well_formed(buf) {
             if self.wal.recovering.load(Relaxed) {
                 // Probably torn by the crash. The log must hold an image to repair it.
                 self.suspects.lock().unwrap().insert(tag);
             } else {
+                let what = if sound { "malformed page" } else { "checksum mismatch" };
                 return release(Error::new(
-                ErrKind::Corrupt,
-                format!("checksum mismatch in {} page {pno}: the data file is damaged", rel.path.display()),
+                    ErrKind::Corrupt,
+                    format!("{what} in {} page {pno}: the data file is damaged", rel.path.display()),
                 ));
             }
         }
@@ -394,7 +429,9 @@ impl BufferPool {
 
     /// Appends a zeroed page to the relation and returns it latched.
     pub fn extend(&self, rel: &Arc<RelFile>) -> Result<WriteGuard<'_>> {
-        let pno = rel.npages.fetch_add(1, AcqRel);
+        let Ok(pno) = rel.npages.try_update(AcqRel, Acquire, |n| (n < MAX_PAGES).then_some(n + 1)) else {
+            return err!(Other, "{} has reached the largest size a table or index can have", rel.path.display());
+        };
         self.write(rel, pno)
     }
 
@@ -407,6 +444,7 @@ impl BufferPool {
                 return Ok(f);
             }
         }
+        let mut failed = None;
         for step in 0..n * 64 {
             let f = self.hand.fetch_add(1, Relaxed) % n;
             let fr = &self.frames[f];
@@ -437,8 +475,10 @@ impl BufferPool {
                         Ok(())
                     });
                     if let Err(e) = res {
+                        // This page has to stay. One that needs no writing may still turn up.
                         fr.state.fetch_sub(EVICT, Release);
-                        return Err(e);
+                        failed = Some(e);
+                        continue;
                     }
                     self.writes.fetch_add(1, Relaxed);
                 }
@@ -449,7 +489,10 @@ impl BufferPool {
             }
             return Ok(f);
         }
-        err!(Other, "buffer pool exhausted: every page is in use (increase buffer_pool_mb)")
+        match failed {
+            Some(e) => Err(e),
+            None => err!(Other, "buffer pool exhausted: every page is in use (increase buffer_pool_mb)"),
+        }
     }
 
     /// Writes out every dirty page, in file order and in large runs.
@@ -487,7 +530,9 @@ impl BufferPool {
                     rel = unsafe { (*fr.rel.get()).clone() };
                 }
                 {
-                    let _l = fr.latch.read().unwrap();
+                    // A latch is poisoned by a panic that may have left its page half changed.
+                    // The log stopped before the latch opened, so the write below is refused.
+                    let _l = fr.latch.read().unwrap_or_else(|e| e.into_inner());
                     fr.dirty.store(false, Release);
                     let p = unsafe { std::slice::from_raw_parts(self.ptr(f as usize), self.page_size) };
                     max_lsn = max_lsn.max(page::lsn(p));

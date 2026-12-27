@@ -89,6 +89,35 @@ pub fn checksum(p: &[u8]) -> u32 {
     if c == 0 { 1 } else { c }
 }
 
+/// Whether the slot array and everything it points to lie inside the page. A checksum
+/// only shows that the page is what was written; code that follows slot offsets, some of
+/// it without bounds checks, relies on this. Checked once, when a page is read from disk.
+pub fn well_formed(p: &[u8]) -> bool {
+    let k = kind(p);
+    if k != K_HEAP && k != K_LEAF && k != K_INNER {
+        return k <= K_FREE;
+    }
+    let (lo, up) = (lower(p), upper(p));
+    if lo > up || up > p.len() {
+        return false;
+    }
+    (0..nslots(p)).all(|i| {
+        let (off, len) = slot(p, i);
+        match k {
+            // Free slots are zero. The top bits mark chunks of long values and rows
+            // whose insert was rolled back; a chunk starts with a longer header.
+            K_HEAP if (off, len) == (0, 0) => true,
+            K_HEAP => {
+                let (o, l) = (off & 0x7fff, len & 0x7fff);
+                o >= lo && l >= if off & 0x8000 != 0 { 24 } else { 16 } && o + l <= p.len()
+            }
+            // Leaf entries end in a row address, inner entries start with a child page.
+            K_LEAF => off >= lo && len >= 6 && off + len <= p.len(),
+            _ => off >= lo && len >= 4 && off + len <= p.len(),
+        }
+    })
+}
+
 /// Zeroed pages are legitimate: the file was extended but the page never made it to disk.
 pub fn verify(p: &[u8]) -> bool {
     r32(p, 8) == checksum(p) || p.iter().all(|&b| b == 0)

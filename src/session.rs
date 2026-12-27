@@ -84,9 +84,8 @@ impl Session {
         if self.txn.is_some() {
             return err!(Other, "finish the open transaction before switching databases");
         }
-        let d = self.engine.database(name)?;
+        let d = self.engine.attach(name)?;
         self.leave_db();
-        d.sessions.fetch_add(1, AcqRel);
         self.db = Some(d);
         Ok(())
     }
@@ -228,6 +227,7 @@ impl Session {
     fn in_txn(&mut self, s: &Stmt) -> Result<Outcome> {
         const SAVE: &str = "\0statement";
         let db = self.need_db()?;
+        db.store.wal.trusted()?;
         let explicit = self.txn.is_some();
         let mut txn = self.txn.take().unwrap_or_else(|| db.begin(self.isolation));
         let mut retries = 0;
@@ -241,8 +241,18 @@ impl Session {
                 });
             match r {
                 Ok(o) => {
-                    db.release_savepoint(&mut txn, SAVE)?;
+                    // It can only be missing, and then there is nothing to release.
+                    let _ = db.release_savepoint(&mut txn, SAVE);
                     break Ok(o);
+                }
+                // The log has stopped, after a failed write or a panic in the middle of a
+                // change. Nothing can be undone any more; a reopen settles it.
+                Err(e) if txn.writer.is_some() && db.store.wal.stopped().is_err() => {
+                    db.abandon(txn);
+                    return Err(match e.kind {
+                        ErrKind::Io => e,
+                        _ => Error { msg: format!("{}; the database has stopped writing, reopen it to recover", e.msg), ..e },
+                    });
                 }
                 // A statement on its own can simply start over as a new transaction. Ending the
                 // old one matters: others may wait for it, although its changes are undone.
@@ -260,8 +270,12 @@ impl Session {
                             _ => e,
                         });
                     }
-                    db.rollback_to_savepoint(&mut txn, SAVE)?;
-                    db.release_savepoint(&mut txn, SAVE)?;
+                    let undone = db.rollback_to_savepoint(&mut txn, SAVE).and_then(|_| db.release_savepoint(&mut txn, SAVE));
+                    if let Err(u) = undone {
+                        // The statement's changes are still there, so the transaction cannot go on.
+                        db.abandon(txn);
+                        return Err(u);
+                    }
                     // Read committed: start the statement over and see the latest data.
                     if e.kind == ErrKind::Conflict {
                         continue;

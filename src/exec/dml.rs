@@ -100,7 +100,9 @@ pub fn insert(db: &Database, txn: &mut Txn, t: &Table, targets: &[usize], defaul
                     v
                 }
                 (None, _) if d.identity => {
-                    let first = t.shared.identity.fetch_add(n as i64, AcqRel);
+                    let Ok(first) = t.shared.identity.try_update(AcqRel, Acquire, |v| v.checked_add(n as i64)) else {
+                        return err!(Data, "identity column \"{}\" has run out of values", d.name);
+                    };
                     let v = ColVec { data: Data::Int((first..first + n as i64).collect()), nulls: vec![] };
                     cast(&Arc::new(v), DataType::BigInt, d.ty, true)?
                 }

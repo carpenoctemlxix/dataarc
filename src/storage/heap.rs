@@ -182,6 +182,19 @@ fn for_inserted(mut b: &[u8], mut f: impl FnMut(usize, u8, &[u8])) {
         b = &b[5 + l..];
     }
 }
+/// Whether a record body has the shape `redo` and `touched` take apart.
+pub fn framed(kind: Rec, mut b: &[u8]) -> bool {
+    if kind != Rec::HeapInsert {
+        return b.len() % 2 == 0;
+    }
+    while !b.is_empty() {
+        if b.len() < 5 || r16(b, 2) as usize > b.len() - 5 || (r16(b, 2) as usize) < TUPLE_HDR {
+            return false;
+        }
+        b = &b[5 + r16(b, 2) as usize..];
+    }
+    true
+}
 /// Slots a record touched, for collecting the undo list of an unfinished transaction.
 pub fn touched(kind: Rec, body: &[u8]) -> Vec<usize> {
     let mut v = Vec::new();
@@ -477,16 +490,22 @@ impl Heap {
     }
 
     fn read_long(&self, mut t: Tid, len: usize, out: &mut Vec<u8>) -> Result<()> {
+        // A value cannot be longer than the file that holds it. The stated length comes
+        // from the row and decides how much memory is taken, so it is checked first.
+        if len as u64 > self.rel.npages() as u64 * self.page_size() as u64 {
+            return err!(Corrupt, "long value is incomplete");
+        }
         let want = out.len() + len;
         while t != NO_TID && out.len() < want {
             let g = self.store.pool.read(&self.rel, tid_page(t))?;
             let s = tid_slot(t);
             let (off, l) = if s < nslots(&g) { slot(&g, s) } else { (0, 0) };
-            if off & S_CHUNK == 0 || l < CHUNK_HDR {
-                break;
-            }
             let o = off & 0x7fff;
             let l = l & 0x7fff;
+            // Every chunk carries data, so the loop ends even if the chain is a circle.
+            if off & S_CHUNK == 0 || l <= CHUNK_HDR {
+                break;
+            }
             out.extend_from_slice(&g[o + CHUNK_HDR..o + l]);
             t = r64(&g, o + 16);
         }
@@ -661,12 +680,28 @@ impl Heap {
         }
     }
 
+    /// The readers below take columns straight from memory at `offset + column offset`.
+    /// Slots were checked to lie inside the page when it was read from disk; this adds
+    /// that the fixed part of this table's rows fits behind each offset.
+    #[inline]
+    fn check_offs(&self, page: &[u8], offs: &[u32]) -> Result<()> {
+        let limit = page.len().saturating_sub(self.layout.fixed_end) as u32;
+        if offs.iter().fold(0, |m, &o| m.max(o)) > limit {
+            return err!(Corrupt, "a row in {} lies partly outside its page: the data file is damaged", self.rel.path.display());
+        }
+        Ok(())
+    }
+    fn damaged_text(&self) -> Error {
+        Error::new(ErrKind::Corrupt, format!("a text value in {} points outside its page: the data file is damaged", self.rel.path.display()))
+    }
+
     /// Keeps only the tuples that satisfy `pred`.
     pub fn filter(&self, page: &[u8], pred: &RawPred, offs: &mut Vec<u32>, mut slots: Option<&mut Vec<u16>>) -> Result<()> {
+        self.check_offs(page, offs)?;
         let p = page.as_ptr();
         let l = &self.layout;
         let mut n = 0;
-        // Offsets come from the page's own slots and columns lie inside the tuple.
+        // In bounds: see `check_offs`.
         macro_rules! keep {
             ($o:ident, $e:expr) => {{
                 for i in 0..offs.len() {
@@ -705,10 +740,11 @@ impl Heap {
                     let ok = !(nl && unsafe { Heap::null_at(p, o, c) }) && r32(page, o + at) as usize == val.len() && {
                         let d = o + r16(page, o + at + 4) as usize;
                         if r16(page, o + at + 6) == 0 {
-                            &page[d..d + val.len()] == &val[..]
+                            page.get(d..d + val.len()).ok_or_else(|| self.damaged_text())? == &val[..]
                         } else {
                             let mut b = Vec::new();
-                            self.read_long(r64(page, d), val.len(), &mut b)?;
+                            let head = page.get(d..d + 8).ok_or_else(|| self.damaged_text())?;
+                            self.read_long(r64(head, 0), val.len(), &mut b)?;
                             b == *val
                         }
                     };
@@ -731,6 +767,7 @@ impl Heap {
 
     /// Appends one column of the given tuples to `out`.
     pub fn decode(&self, page: &[u8], offs: &[u32], c: usize, out: &mut ColVec) -> Result<()> {
+        self.check_offs(page, offs)?;
         let p = page.as_ptr();
         let l = &self.layout;
         let at = l.off[c];
@@ -760,9 +797,10 @@ impl Heap {
                     let len = r32(page, o + at) as usize;
                     let d = o + r16(page, o + at + 4) as usize;
                     if r16(page, o + at + 6) == 0 {
-                        v.push(&page[d..d + len]);
+                        v.push(page.get(d..d + len).ok_or_else(|| self.damaged_text())?);
                     } else {
-                        self.read_long(r64(page, d), len, &mut v.buf)?;
+                        let head = page.get(d..d + 8).ok_or_else(|| self.damaged_text())?;
+                        self.read_long(r64(head, 0), len, &mut v.buf)?;
                         v.off.push(v.buf.len());
                     }
                 }
@@ -853,11 +891,14 @@ impl Heap {
 
     /// The latest state of a row, for uniqueness checks.
     pub fn state(&self, t: Tid, own: u64) -> Result<RowState> {
-        let (xmin, xmax) = {
-            let g = self.store.pool.read(&self.rel, tid_page(t))?;
-            let Some(o) = tuple_at(&g, tid_slot(t)) else { return Ok(RowState::Gone) };
-            (r64(&g, o), r64(&g, o + 8))
-        };
+        // The latch stays until the verdict is in. A transaction that rolls back takes its
+        // marks off the page, under this latch, before it leaves the active set. So while
+        // the latch is held, a mark of a transaction that is not active means it committed.
+        // Asking after the latch is gone would take a deletion that was just rolled back
+        // for a committed one, and let a second row with the same key in.
+        let g = self.store.pool.read(&self.rel, tid_page(t))?;
+        let Some(o) = tuple_at(&g, tid_slot(t)) else { return Ok(RowState::Gone) };
+        let (xmin, xmax) = (r64(&g, o), r64(&g, o + 8));
         if xmax == own && own != 0 {
             return Ok(RowState::Gone);
         }
@@ -907,22 +948,29 @@ impl Heap {
         {
             let g = self.store.pool.read(&self.rel, tid_page(t))?;
             let Some(o) = tuple_at(&g, tid_slot(t)) else { return Ok(()) };
+            self.check_offs(&g, &[o as u32])?;
             for (c, ty) in self.layout.types.iter().enumerate() {
                 let at = o + self.layout.off[c];
                 if ty.is_text() && !unsafe { Heap::null_at(g.as_ptr(), o, c) } && r16(&g, at + 6) == 1 {
-                    heads.push(r64(&g, o + r16(&g, at + 4) as usize));
+                    let d = o + r16(&g, at + 4) as usize;
+                    let head = g.get(d..d + 8).ok_or_else(|| self.damaged_text())?;
+                    heads.push((r64(head, 0), r32(&g, at) as usize));
                 }
             }
         }
-        for mut c in heads {
-            while c != NO_TID {
+        // The value's length bounds its chain, so a chain that is a circle ends too.
+        for (mut c, mut left) in heads {
+            while c != NO_TID && left > 0 {
                 let g = self.store.pool.read(&self.rel, tid_page(c))?;
                 let s = tid_slot(c);
-                if s >= nslots(&g) || slot(&g, s).0 & S_CHUNK == 0 {
+                let (off, l) = if s < nslots(&g) { slot(&g, s) } else { (0, 0) };
+                let l = l & 0x7fff;
+                if off & S_CHUNK == 0 || l <= CHUNK_HDR {
                     break;
                 }
                 out.push(c);
-                c = r64(&g, (slot(&g, s).0 & 0x7fff) + 16);
+                left = left.saturating_sub(l - CHUNK_HDR);
+                c = r64(&g, (off & 0x7fff) + 16);
             }
         }
         Ok(())

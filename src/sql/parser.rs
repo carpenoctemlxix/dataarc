@@ -36,10 +36,13 @@ struct Parser<'a> {
     t: Vec<Token>,
     i: usize,
     depth: usize,
+    /// See `left_deep`.
+    below: usize,
+    levels: usize,
 }
 
 pub fn parse(src: &str) -> Result<Vec<Parsed>> {
-    let mut p = Parser { src, t: lex(src)?, i: 0, depth: 0 };
+    let mut p = Parser { src, t: lex(src)?, i: 0, depth: 0, below: 0, levels: 0 };
     let mut out = Vec::new();
     loop {
         while p.op(";") || p.kw("GO") {}
@@ -59,7 +62,7 @@ pub fn parse(src: &str) -> Result<Vec<Parsed>> {
 
 /// Parses a stored default expression.
 pub fn parse_expr(src: &str) -> Result<Expr> {
-    let mut p = Parser { src, t: lex(src)?, i: 0, depth: 0 };
+    let mut p = Parser { src, t: lex(src)?, i: 0, depth: 0, below: 0, levels: 0 };
     p.expr()
 }
 
@@ -182,6 +185,29 @@ impl Parser<'_> {
         let r = f(self);
         self.depth -= 1;
         r
+    }
+    /// Runs a function that builds a tree by wrapping what it has so far, once per
+    /// operator: `a + b + c` becomes `(a + b) + c`. Such a tree gets deeper without the
+    /// parser recursing, so `nested` does not see it, and one such run can sit at the
+    /// bottom of the next. The function calls `deeper` for every level it adds.
+    ///
+    /// `levels` counts the levels of the run in progress, including the deepest run
+    /// inside any of its operands. `below` is the deepest run finished since the last
+    /// level was added. Code that later walks the tree recurses once per level.
+    fn left_deep<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let (below, levels) = (std::mem::take(&mut self.below), std::mem::take(&mut self.levels));
+        let r = f(self);
+        self.below = below.max(self.levels).max(self.below);
+        self.levels = levels;
+        r
+    }
+    fn deeper(&mut self) -> Result<()> {
+        self.levels = self.levels.max(self.below) + 1;
+        self.below = 0;
+        if self.levels > MAX_CHAIN {
+            return syntax(self.pos(), "statement is nested too deeply");
+        }
+        Ok(())
     }
 
     // ------------------------------------------------------------ statements
@@ -323,7 +349,7 @@ impl Parser<'_> {
             return Ok(Stmt::SetIsolation(self.isolation()?));
         }
         if self.kw("EXPLAIN") {
-            return Ok(Stmt::Explain(Box::new(self.statement()?)));
+            return Ok(Stmt::Explain(Box::new(self.nested(|p| p.statement())?)));
         }
         if self.kw("VACUUM") {
             let t = if matches!(self.peek(), Tok::Word(w) if !Self::reserved(w)) || matches!(self.peek(), Tok::Quoted(_)) {
@@ -542,6 +568,9 @@ impl Parser<'_> {
     }
 
     fn body(&mut self) -> Result<Body> {
+        self.left_deep(|p| p.body_run())
+    }
+    fn body_run(&mut self) -> Result<Body> {
         let mut l = self.body_term()?;
         let mut n = 0;
         loop {
@@ -562,17 +591,21 @@ impl Parser<'_> {
             }
             let r = self.body_term()?;
             l = Body::Set { op, all, l: Box::new(l), r: Box::new(r) };
+            self.deeper()?;
         }
     }
     /// INTERSECT binds tighter than UNION and EXCEPT.
     fn body_term(&mut self) -> Result<Body> {
-        let mut l = self.body_primary()?;
-        while self.kw("INTERSECT") {
-            let all = self.kw("ALL");
-            let r = self.body_primary()?;
-            l = Body::Set { op: SetOp::Intersect, all, l: Box::new(l), r: Box::new(r) };
-        }
-        Ok(l)
+        self.left_deep(|p| {
+            let mut l = p.body_primary()?;
+            while p.kw("INTERSECT") {
+                let all = p.kw("ALL");
+                let r = p.body_primary()?;
+                l = Body::Set { op: SetOp::Intersect, all, l: Box::new(l), r: Box::new(r) };
+                p.deeper()?;
+            }
+            Ok(l)
+        })
     }
     fn body_primary(&mut self) -> Result<Body> {
         if self.op("(") {
@@ -659,14 +692,20 @@ impl Parser<'_> {
     }
 
     fn table_refs(&mut self) -> Result<TableRef> {
-        let mut l = self.joined()?;
-        while self.op(",") {
-            let r = self.joined()?;
-            l = TableRef::Join { l: Box::new(l), r: Box::new(r), kind: JoinKind::Inner, on: None, using: vec![] };
-        }
-        Ok(l)
+        self.left_deep(|p| {
+            let mut l = p.joined()?;
+            while p.op(",") {
+                let r = p.joined()?;
+                l = TableRef::Join { l: Box::new(l), r: Box::new(r), kind: JoinKind::Inner, on: None, using: vec![] };
+                p.deeper()?;
+            }
+            Ok(l)
+        })
     }
     fn joined(&mut self) -> Result<TableRef> {
+        self.left_deep(|p| p.joined_run())
+    }
+    fn joined_run(&mut self) -> Result<TableRef> {
         let mut l = self.table_primary()?;
         let mut n = 0;
         loop {
@@ -697,6 +736,7 @@ impl Parser<'_> {
                 }
             }
             l = TableRef::Join { l: Box::new(l), r: Box::new(r), kind, on, using };
+            self.deeper()?;
         }
     }
     fn table_primary(&mut self) -> Result<TableRef> {
@@ -759,6 +799,9 @@ impl Parser<'_> {
         self.comparison()
     }
     fn comparison(&mut self) -> Result<Expr> {
+        self.left_deep(|p| p.comparison_run())
+    }
+    fn comparison_run(&mut self) -> Result<Expr> {
         let mut l = self.additive()?;
         let mut n = 0;
         loop {
@@ -779,12 +822,14 @@ impl Parser<'_> {
                 self.advance();
                 let r = self.additive()?;
                 l = Expr::Bin(op, Box::new(l), Box::new(r));
+                self.deeper()?;
                 continue;
             }
             if self.kw("IS") {
                 let neg = self.kw("NOT");
                 if self.kw("NULL") {
                     l = Expr::IsNull(Box::new(l), neg);
+                    self.deeper()?;
                     continue;
                 }
                 return self.unexpected("NULL");
@@ -825,9 +870,13 @@ impl Parser<'_> {
             } else {
                 return Ok(l);
             }
+            self.deeper()?;
         }
     }
     fn additive(&mut self) -> Result<Expr> {
+        self.left_deep(|p| p.additive_run())
+    }
+    fn additive_run(&mut self) -> Result<Expr> {
         let mut l = self.multiplicative()?;
         let mut n = 0;
         loop {
@@ -844,9 +893,13 @@ impl Parser<'_> {
             self.advance();
             let r = self.multiplicative()?;
             l = Expr::Bin(op, Box::new(l), Box::new(r));
+            self.deeper()?;
         }
     }
     fn multiplicative(&mut self) -> Result<Expr> {
+        self.left_deep(|p| p.multiplicative_run())
+    }
+    fn multiplicative_run(&mut self) -> Result<Expr> {
         let mut l = self.unary()?;
         let mut n = 0;
         loop {
@@ -863,6 +916,7 @@ impl Parser<'_> {
             self.advance();
             let r = self.unary()?;
             l = Expr::Bin(op, Box::new(l), Box::new(r));
+            self.deeper()?;
         }
     }
     fn unary(&mut self) -> Result<Expr> {
@@ -884,6 +938,8 @@ impl Parser<'_> {
     fn postfix(&mut self, mut e: Expr) -> Result<Expr> {
         while self.op("::") {
             e = Expr::Cast(Box::new(e), self.data_type()?);
+            // Counted in the run this operand belongs to.
+            self.deeper()?;
         }
         Ok(e)
     }

@@ -16,14 +16,15 @@ const END: u32 = u32::MAX;
 /// Hashes the key columns of all rows. Values that compare equal hash equally.
 pub fn hash_rows(keys: &[Arc<ColVec>], n: usize) -> Vec<u64> {
     let mut h = vec![0u64; n];
+    let seed = Seed::get();
     for (k, c) in keys.iter().enumerate() {
         let before = if k > 0 && !c.nulls.is_empty() { h.clone() } else { vec![] };
         let mut put = |i: usize, x: u64| h[i] = if k == 0 { x } else { hash_combine(h[i], x) };
         match &c.data {
-            Data::Int(v) => v.iter().enumerate().for_each(|(i, x)| put(i, hash_u64(*x as u64))),
-            Data::Float(v) => v.iter().enumerate().for_each(|(i, x)| put(i, hash_u64((x + 0.0).to_bits()))),
-            Data::Bool(v) => v.iter().enumerate().for_each(|(i, x)| put(i, hash_u64(*x as u64))),
-            Data::Str(v) => (0..n).for_each(|i| put(i, hash_bytes(v.get(i)))),
+            Data::Int(v) => v.iter().enumerate().for_each(|(i, x)| put(i, seed.u64(*x as u64))),
+            Data::Float(v) => v.iter().enumerate().for_each(|(i, x)| put(i, seed.u64((x + 0.0).to_bits()))),
+            Data::Bool(v) => v.iter().enumerate().for_each(|(i, x)| put(i, seed.u64(*x as u64))),
+            Data::Str(v) => (0..n).for_each(|i| put(i, seed.bytes(v.get(i)))),
         }
         if !c.nulls.is_empty() {
             // Whatever lies underneath a NULL must not influence the hash.

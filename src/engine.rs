@@ -54,7 +54,18 @@ impl Engine {
     }
 
     pub fn database(&self, name: &str) -> Result<Arc<Database>> {
+        self.find(&mut self.open.lock().unwrap(), name)
+    }
+    /// Like `database`, and counts the caller as a session of it. The count goes up under
+    /// the lock `drop_database` reads it under, so a database cannot be dropped between
+    /// being found and being used.
+    pub fn attach(&self, name: &str) -> Result<Arc<Database>> {
         let mut open = self.open.lock().unwrap();
+        let d = self.find(&mut open, name)?;
+        d.sessions.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        Ok(d)
+    }
+    fn find(&self, open: &mut FastMap<String, Arc<Database>>, name: &str) -> Result<Arc<Database>> {
         if let Some(d) = open.get(&name.to_lowercase()) {
             return Ok(d.clone());
         }
