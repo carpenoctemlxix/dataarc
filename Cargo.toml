@@ -1,0 +1,31 @@
+[package]
+name = "dataarc"
+version = "0.1.0"
+edition = "2021"
+description = "DataArc: a relational database engine written from scratch in Rust"
+default-run = "dataarc"
+
+# Deliberately empty. Everything here is built on the Rust standard library
+# and direct operating system calls.
+[dependencies]
+
+[lib]
+name = "dataarc_engine"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dataarc"
+path = "src/bin/dataarc.rs"
+
+[[bin]]
+name = "dataarc-cli"
+path = "src/bin/dataarc-cli.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+debug = false
+
+[profile.dev]
+opt-level = 2

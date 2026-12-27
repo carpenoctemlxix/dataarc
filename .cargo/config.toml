@@ -1,0 +1,3 @@
+# AVX2-class CPUs (2013 and later). Remove to build for older machines.
+[build]
+rustflags = ["-C", "target-cpu=x86-64-v3"]
