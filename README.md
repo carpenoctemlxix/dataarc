@@ -123,3 +123,7 @@ DataArc plans every statement anew, and here it also answers through a pipe betw
 `cargo run --release --example speed` measures small statements inside one process: 75,000 lookups by
 primary key per second on one thread and 345,000 on six; 2,200 durable single-row inserts per second
 on one thread and 6,800 on 32.
+
+## License
+
+[MIT](LICENSE)

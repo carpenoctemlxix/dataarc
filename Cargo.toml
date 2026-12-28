@@ -3,6 +3,7 @@ name = "dataarc"
 version = "0.1.0"
 edition = "2021"
 description = "DataArc: a relational database engine written from scratch in Rust"
+license = "MIT"
 default-run = "dataarc"
 
 # Deliberately empty. Everything here is built on the Rust standard library
