@@ -6,6 +6,10 @@ There are no dependencies: `[dependencies]` in `Cargo.toml` is empty. Storage, l
 parsing, planning, execution and the window itself use the Rust standard library and direct
 Windows calls, nothing else.
 
+![The query window](docs/screenshots/dark.png)
+
+More pictures are in [docs/screenshots](docs/screenshots).
+
 ## Start
 
     cargo build --release
@@ -94,35 +98,43 @@ No part of it is in DataArc, and DataArc runs without it.
 
 ## Speed
 
-`python tests/oracle/bench.py`: 2 million sales and 100,000 customers, on an Intel i5-8400 (6 cores)
-with Windows 11. Data is in memory; writes are durable on both sides.
+Compared with SQLite 3.50.4 on an Intel i5-8400 (6 cores) with Windows 11. Both engines run inside
+the same program, with the data in memory, and every commit is on disk before it counts. The numbers are
+medians of several runs, and both engines gave the same answers. [All results](docs/benchmark/README.md).
 
-| | DataArc | SQLite 3.50 | |
+| | DataArc | SQLite | |
 |---|--:|--:|--:|
-| Load 2 million rows | 2451 ms | 2979 ms | 1.2x |
-| Create an index | 858 ms | 2313 ms | 2.7x |
-| Count with a filter | 12.8 ms | 169 ms | 13x |
-| Group by, 10 groups | 14.2 ms | 1615 ms | 114x |
-| Group by, 100,000 groups | 69 ms | 1809 ms | 26x |
-| Join and group | 42 ms | 3127 ms | 74x |
-| Sort, top 100 | 52 ms | 193 ms | 3.7x |
-| Correlated subquery | 201 ms | 19434 ms | 97x |
-| Running total and row number per customer | 454 ms | 5034 ms | 11x |
-| Insert 200,000 rows with a foreign key | 149 ms | 270 ms | 1.8x |
-| Delete a tenth of the rows | 359 ms | 1592 ms | 4.4x |
-| Update a tenth of the rows | 1386 ms | 922 ms | **0.7x** |
-| Load 100,000 customers | 231 ms | 152 ms | **0.7x** |
-| 20 rows by index | 0.2 ms | under 0.1 ms | **0.1x** |
+| Correlated subquery | 186 ms | 32.3 s | 174x |
+| Group by, 10 groups | 11 ms | 1.5 s | 138x |
+| Join three tables | 57 ms | 4.9 s | 86x |
+| Running total | 388 ms | 4.2 s | 11x |
+| Sort 2 million rows | 257 ms | 2.5 s | 9.7x |
+| 22 reporting queries modelled on TPC-H, in total | 7.6 s | 18.1 s | 2.4x |
+| Transfers per second, 32 clients | 6,625 | 1,566 | 4.2x |
+| Reads per second, 32 clients | 376,930 | 902,990 | **0.42x** |
+| One row by primary key | 14 µs | 5.1 µs | **0.36x** |
+| Load 2 million rows | 9.7 s | 2.2 s | **0.23x** |
+| Add a column to 2 million rows | 1.6 s | 1.5 ms | **0.001x** |
 
-All from one run. Loads and updates depend on the disk and vary a lot from run to run.
+DataArc is faster in 32 of 34 queries on 2 million rows and in 18 of the 22 reporting queries, but only
+in 6 of 15 lookups, loads and changes.
+
+![Queries on 2 million rows](docs/benchmark/queries.png)
 
 Read this with care. SQLite is a small embedded library that runs a query mostly on one core. DataArc
-uses all of them and works on columns, which suits large queries. For tiny queries SQLite is faster:
-DataArc plans every statement anew, and here it also answers through a pipe between processes.
+uses all of them and works on columns, which suits large queries; on one core it is still faster in 31 of
+the 34. For small statements SQLite is faster: it keeps prepared statements, while DataArc reads and
+plans every statement anew. That is also why loading is slow. The reporting queries are not an official
+TPC-H result.
 
-`cargo run --release --example speed` measures small statements inside one process: 75,000 lookups by
-primary key per second on one thread and 345,000 on six; 2,200 durable single-row inserts per second
-on one thread and 6,800 on 32.
+To repeat it (about an hour, on an otherwise idle computer):
+
+    cargo build --release --example versus
+    python tests/oracle/versus.py docs/benchmark/results.tsv
+    python tests/oracle/charts.py docs/benchmark/results.tsv
+
+`tests/oracle/bench.py` is a quick version through the command line tool, and
+`cargo run --release --example speed` measures small statements alone.
 
 ## License
 

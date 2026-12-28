@@ -1,0 +1,1568 @@
+0	clients	V	SQLite 3.50.4
+0	clients	C	read	1	DataArc	73507.5	13.2	22.2	181.6
+0	clients	C	read	1	SQLite	196041.5	4.9	10.7	171.9
+0	clients	C	read	2	DataArc	143475.5	13.5	25.6	181.8
+0	clients	C	read	2	SQLite	324858.0	6.0	12.1	180.2
+0	clients	C	read	4	DataArc	267560.0	14.4	23.9	681.7
+0	clients	C	read	4	SQLite	600238.5	6.4	12.5	642.6
+0	clients	C	read	8	DataArc	364292.5	15.4	28.5	17087.5
+0	clients	C	read	8	SQLite	826999.0	6.7	16.1	18849.7
+0	clients	C	read	16	DataArc	354321.0	15.8	27.3	77654.2
+0	clients	C	read	16	SQLite	839522.5	6.7	13.2	49073.4
+0	clients	C	read	32	DataArc	370228.0	15.3	26.1	140840.8
+0	clients	C	read	32	SQLite	867060.0	6.8	13.4	126044.3
+0	clients	C	insert	1	DataArc	1893.5	548.9	756.1	977.9
+0	clients	C	insert	1	SQLite	1867.5	554.1	822.9	2678.4
+0	clients	C	insert	2	DataArc	2262.5	816.2	5463.6	31854.4
+0	clients	C	insert	2	SQLite	1892.0	522.4	785.0	2064645.4
+0	clients	C	insert	4	DataArc	2636.0	586.5	21652.7	64023.0
+0	clients	C	insert	4	SQLite	1874.0	538.7	804.6	2171776.0
+0	clients	C	insert	8	DataArc	2868.5	597.3	33200.7	123621.4
+0	clients	C	insert	8	SQLite	1836.5	562.7	856.0	2596257.0
+0	clients	C	insert	16	DataArc	2856.5	597.6	67267.3	193138.7
+0	clients	C	insert	16	SQLite	1731.5	577.1	1136.0	3276506.8
+0	clients	C	insert	32	DataArc	2942.0	574.0	124524.7	261546.7
+0	clients	C	insert	32	SQLite	1822.0	553.1	1435.2	5220010.2
+0	clients	C	update	1	DataArc	1885.5	502.7	799.1	3310.5
+0	clients	C	update	1	SQLite	1714.0	519.1	749.7	84071.7
+0	clients	C	update	2	DataArc	2064.0	937.1	1421.2	2715.0
+0	clients	C	update	2	SQLite	1701.5	556.4	888.1	1183648.4
+0	clients	C	update	4	DataArc	3466.0	986.2	6335.5	18793.4
+0	clients	C	update	4	SQLite	1761.5	536.7	989.0	1951882.0
+0	clients	C	update	8	DataArc	4410.5	1451.6	8249.3	17335.8
+0	clients	C	update	8	SQLite	1717.5	551.8	1667.2	2385794.9
+0	clients	C	update	16	DataArc	4630.0	2796.6	17881.6	53669.0
+0	clients	C	update	16	SQLite	1667.0	548.6	2361.2	3376806.4
+0	clients	C	update	32	DataArc	4662.0	6168.7	31416.9	72040.9
+0	clients	C	update	32	SQLite	1688.5	559.0	254945.0	3798942.3
+0	clients	C	transfer	1	DataArc	1859.0	510.2	790.6	2395.1
+0	clients	C	transfer	1	SQLite	1488.0	476.7	847.6	70740.5
+0	clients	C	transfer	2	DataArc	1991.0	976.2	1359.5	5517.2
+0	clients	C	transfer	2	SQLite	1603.0	535.3	3956.1	209026.7
+0	clients	C	transfer	4	DataArc	3399.5	1160.8	1702.3	4740.7
+0	clients	C	transfer	4	SQLite	1649.5	523.8	5469.9	1630771.9
+0	clients	C	transfer	8	DataArc	5818.0	1271.0	3549.1	7028.7
+0	clients	C	transfer	8	SQLite	1517.0	547.6	17946.2	2511918.3
+0	clients	C	transfer	16	DataArc	6459.0	2124.0	8684.1	115427.9
+0	clients	C	transfer	16	SQLite	1540.5	530.8	73766.1	2713065.2
+0	clients	C	transfer	32	DataArc	6734.0	4503.4	16510.4	39958.2
+0	clients	C	transfer	32	SQLite	1586.5	522.5	451352.6	3998121.6
+0	clients	C	mixed	1	DataArc	15268.0	14.0	568.3	8159.3
+0	clients	C	mixed	1	SQLite	15769.0	5.3	581.1	81627.7
+0	clients	C	mixed	2	DataArc	18303.0	14.1	1160.9	2023.2
+0	clients	C	mixed	2	SQLite	16208.0	12.1	566.1	435968.4
+0	clients	C	mixed	4	DataArc	33803.5	14.7	1223.9	5669.4
+0	clients	C	mixed	4	SQLite	15440.5	12.0	592.7	1954062.1
+0	clients	C	mixed	8	DataArc	56729.5	15.4	1781.4	6866.5
+0	clients	C	mixed	8	SQLite	15319.5	12.6	562.2	2174468.0
+0	clients	C	mixed	16	DataArc	70954.5	16.7	3709.7	14875.5
+0	clients	C	mixed	16	SQLite	14593.5	12.9	669.6	2615547.4
+0	clients	C	mixed	32	DataArc	61803.0	17.1	9125.5	125383.0
+0	clients	C	mixed	32	SQLite	14585.0	13.0	670.4	4139049.2
+0	queries	V	SQLite 3.50.4
+0	queries	T	Loading and changing	Load 100,000 rows	DataArc	391.53460
+0	queries	T	Loading and changing	Load 100,000 rows	SQLite	68.18080
+0	queries	T	Loading and changing	Load 2 million rows	DataArc	9657.40080
+0	queries	T	Loading and changing	Load 2 million rows	SQLite	2640.29940
+0	queries	T	Loading and changing	Create an index on numbers	DataArc	983.19980
+0	queries	T	Loading and changing	Create an index on numbers	SQLite	2024.85820
+0	queries	T	Loading and changing	Create an index on text	DataArc	682.73750
+0	queries	T	Loading and changing	Create an index on text	SQLite	2507.49980
+0	queries	S	sales	DataArc	221962240
+0	queries	S	sales	SQLite	129556480
+0	queries	T	Scans	Count all rows	DataArc	0.89050 0.78410 0.82420 0.82270 0.80620 0.75890 0.77080 0.82520 0.83960 0.90050 0.86030 0.78170 0.72340 0.86830 0.67130
+0	queries	T	Scans	Count all rows	SQLite	0.58680 0.52550 0.34150 0.26630 0.23360 0.23040 0.23000 0.22990 0.23030 0.23110 0.23100 0.22990 0.23610 0.22980 0.30400
+0	queries	T	Scans	Count with a filter	DataArc	7.77940 7.58330 7.77980 7.56140 7.69910 7.72830 8.14740 7.55850 7.67470 7.58880 7.53550 7.57040 7.47640 7.73930 7.45660
+0	queries	T	Scans	Count with a filter	SQLite	149.80850 150.33780 149.89280 147.52020 147.20240 147.39740 147.77940
+0	queries	T	Scans	Sum of a product	DataArc	8.06000 8.06780 7.95640 8.12130 7.93660 8.29640 7.88830 8.25950 8.07230 8.08640 7.98620 8.08150 8.08520 8.16970 8.57820
+0	queries	T	Scans	Sum of a product	SQLite	172.82170 175.00430 171.44790 174.20040 172.23210 171.90660
+0	queries	T	Scans	Six aggregates	DataArc	8.62230 8.64040 9.18050 8.54030 9.07420 8.55710 9.23020 8.64190 8.80730 8.88180 8.52120 8.78060 10.04120 8.86130 8.21800
+0	queries	T	Scans	Six aggregates	SQLite	342.10410 328.93220 329.35430
+0	queries	T	Scans	Conditional sums	DataArc	16.19120 15.18260 14.69630 14.51240 15.15880 15.57580 14.70240 14.49150 14.90270 14.41600 15.14900 14.95290 14.65870 15.62040 15.04550
+0	queries	T	Scans	Conditional sums	SQLite	235.23590 232.54700 232.51510 233.11880 236.00030
+0	queries	T	Scans	Read every row out	DataArc	445.44980 448.20630 448.44990
+0	queries	T	Scans	Read every row out	SQLite	685.87410 692.65260
+0	queries	T	Grouping	Group by 10 groups	DataArc	11.35670 10.52420 10.84490 10.90450 10.69060 11.16230 11.47610 12.53630 13.52830 14.62630 12.47650 11.88060 12.52120 11.93050 12.20530
+0	queries	T	Grouping	Group by 10 groups	SQLite	1875.19420
+0	queries	T	Grouping	Group by two columns	DataArc	16.08050 16.14930 16.85770 17.09550 15.02130 15.25270 14.44810 14.02250 12.56810 12.84640 12.69190 12.60020 12.51410 12.57700 12.72980
+0	queries	T	Grouping	Group by two columns	SQLite	1760.62060
+0	queries	T	Grouping	Group by many groups	DataArc	102.01340 106.77940 115.17060 121.10870 104.75910 102.26420 100.78780 93.77270 98.94560 106.12380
+0	queries	T	Grouping	Group by many groups	SQLite	1599.86530
+0	queries	T	Grouping	Group by a text column	DataArc	30.10110 33.67980 30.00400 28.10030 24.09380 24.68570 26.55840 27.91360 32.83090 29.57120 32.76930 32.70850 28.35260 28.83080 25.15780
+0	queries	T	Grouping	Group by a text column	SQLite	2317.14900
+0	queries	T	Grouping	HAVING	DataArc	70.89890 85.42500 83.92400 72.79100 70.77660 69.99600 107.96250 90.45690 94.69590 81.35530 71.72450 76.56640 73.13770
+0	queries	T	Grouping	HAVING	SQLite	112.82350 115.20870 109.80640 109.00190 109.01960 109.82070 109.63810 108.81760 109.35000 112.45350
+0	queries	T	Grouping	Count distinct numbers	DataArc	234.21340 232.62960 232.64740 239.97460 223.12890
+0	queries	T	Grouping	Count distinct numbers	SQLite	30.99160 32.43030 31.11110 31.11790 30.55470 30.64710 30.26120 31.24420 30.64360 30.84740 32.47860 30.27110 30.63790 31.28700 32.13710
+0	queries	T	Grouping	Count distinct texts	DataArc	42.70350 28.44040 27.39550 32.55090 42.83260 119.38580 92.94900 37.51560 32.34430 32.05110 31.72460 32.56650 34.27280 34.52140 35.05650
+0	queries	T	Grouping	Count distinct texts	SQLite	810.73680 786.30970
+0	queries	T	Joins	Join and group	DataArc	38.36870 33.69490 32.71670 32.93570 33.29220 32.68200 32.44570 32.60940 32.70720 31.64340 31.87250 33.31420 32.49360 32.15550 31.36780
+0	queries	T	Joins	Join and group	SQLite	2584.43290
+0	queries	T	Joins	Join three tables	DataArc	58.04210 56.72820 58.48620 56.55650 54.76260 56.81590 56.62160 55.64540 56.31140 57.29620 56.30520 55.94440 56.50710 56.21720 56.52760
+0	queries	T	Joins	Join three tables	SQLite	4988.56620
+0	queries	T	Joins	Join with a narrow filter	DataArc	5.40530 1.34540 1.07080 1.16690 0.97040 0.98830 1.00360 0.99490 1.02150 1.12690 1.03260 0.96040 1.03890 0.99790 0.95650
+0	queries	T	Joins	Join with a narrow filter	SQLite	9.08590 8.73610 8.24320 8.54210 8.65250 8.47790 8.96290 8.63080 9.06540 8.97410 9.13050 9.29040 8.73020 8.86620 9.51250
+0	queries	T	Joins	Left join	DataArc	10.98690 10.28920 10.61200 11.20570 10.10390 10.86500 10.26390 10.85220 10.35240 10.49930 10.26420 10.88890 9.95630 10.47150 10.19150
+0	queries	T	Joins	Left join	SQLite	1489.98540
+0	queries	T	Joins	Join the table to itself	DataArc	124.05250 123.87790 120.62900 119.32610 115.87320 116.09260 115.52770 116.01990 116.24140
+0	queries	T	Joins	Join the table to itself	SQLite	303.40800 298.03050 299.38230 301.86360
+0	queries	T	Subqueries and sets	NOT EXISTS	DataArc	14.78530 14.75170 14.44610 14.34200 14.46180 14.73740 14.38040 14.15290 14.14990 14.58790 14.15660 14.18310 14.18250 14.12300 14.24150
+0	queries	T	Subqueries and sets	NOT EXISTS	SQLite	667.50190 668.03890
+0	queries	T	Subqueries and sets	IN with a subquery	DataArc	10.49980 10.16040 10.92020 10.53160 11.23600 10.73850 10.29150 11.55790 10.22620 10.66240 10.94250 10.49280 10.57190 10.28130 10.04420
+0	queries	T	Subqueries and sets	IN with a subquery	SQLite	151.79980 146.69960 151.10840 151.92830 146.92290 152.08340 153.94150
+0	queries	T	Subqueries and sets	Correlated subquery	DataArc	200.63790 187.21000 190.74460 190.93360 185.10250 191.69880
+0	queries	T	Subqueries and sets	Correlated subquery	SQLite	32320.42610
+0	queries	T	Subqueries and sets	WITH used twice	DataArc	18.83340 19.65420 18.61680 18.06950 18.08670 18.03550 17.92950 18.08040 17.76460 17.95130 17.89720 17.77540 17.81770 18.41380 18.17280
+0	queries	T	Subqueries and sets	WITH used twice	SQLite	1908.05330
+0	queries	T	Subqueries and sets	UNION	DataArc	27.39590 27.51490 29.20100 27.57660 28.72100 27.27990 27.06360 27.21760 27.17930 27.15520 26.89670 27.25250 28.50370 27.11970 27.03770
+0	queries	T	Subqueries and sets	UNION	SQLite	348.45470 349.75500 348.59420
+0	queries	T	Subqueries and sets	EXCEPT	DataArc	165.12250 165.53360 159.79170 192.55230 165.12440 163.36830
+0	queries	T	Subqueries and sets	EXCEPT	SQLite	605.85030 608.83590
+0	queries	T	Sorting	Sort and keep 100	DataArc	47.78800 46.99330 45.73410 47.32270 49.00760 41.96300 44.29090 43.49230 46.85880 44.53320 43.70550 50.95620 49.73650 49.60310 40.96680
+0	queries	T	Sorting	Sort and keep 100	SQLite	194.58770 190.28570 189.89630 190.73570 190.07880 193.47340
+0	queries	T	Sorting	Sort all rows	DataArc	255.38720 252.22370 252.24430 253.35520
+0	queries	T	Sorting	Sort all rows	SQLite	2496.75670
+0	queries	T	Sorting	Sort all rows by text	DataArc	556.23280 559.54740
+0	queries	T	Sorting	Sort all rows by text	SQLite	2402.20170
+0	queries	T	Window functions	Running total	DataArc	390.14370 404.19380 393.81600
+0	queries	T	Window functions	Running total	SQLite	4170.14610
+0	queries	T	Window functions	Top 3 per customer	DataArc	346.97860 348.61610 354.63490
+0	queries	T	Window functions	Top 3 per customer	SQLite	3640.88850
+0	queries	T	Window functions	Difference to the row before	DataArc	311.54260 315.01000 311.58410 328.16240
+0	queries	T	Window functions	Difference to the row before	SQLite	2686.55250
+0	queries	T	Window functions	Moving average	DataArc	231.46170 226.53600 226.05620 224.96390 234.87660
+0	queries	T	Window functions	Moving average	SQLite	1364.67620
+0	queries	T	Text	LIKE '%99%'	DataArc	16.08270 16.12670 15.77740 15.82460 15.96500 15.89180 15.32690 15.53530 16.09480 15.50620 14.91450 15.68750 15.51830 15.55580 15.61670
+0	queries	T	Text	LIKE '%99%'	SQLite	187.16710 183.77100 182.54660 182.55730 186.82430 186.66100
+0	queries	T	Text	LIKE 'tag12%'	DataArc	11.00720 10.91170 10.88130 11.02560 10.83060 10.80910 10.51060 10.58000 10.77410 10.48180 10.46490 10.27800 10.34590 10.46040 10.40880
+0	queries	T	Text	LIKE 'tag12%'	SQLite	168.88070 166.99390 165.51380 165.45820 168.02530 169.60500
+0	queries	T	Text	Text functions	DataArc	454.05980 336.74900 338.40900
+0	queries	T	Text	Text functions	SQLite	540.32880 539.30940
+0	queries	T	Small lookups	One row by primary key	DataArc	0.01397
+0	queries	T	Small lookups	One row by primary key	SQLite	0.00518
+0	queries	T	Small lookups	One row by primary key	DataArc	0.01411
+0	queries	T	Small lookups	One row by primary key	SQLite	0.00521
+0	queries	T	Small lookups	One row by primary key	DataArc	0.01373
+0	queries	T	Small lookups	One row by primary key	SQLite	0.00508
+0	queries	T	Small lookups	20 rows by index	DataArc	0.02474
+0	queries	T	Small lookups	20 rows by index	SQLite	0.02095
+0	queries	T	Small lookups	20 rows by index	DataArc	0.02317
+0	queries	T	Small lookups	20 rows by index	SQLite	0.02096
+0	queries	T	Small lookups	20 rows by index	DataArc	0.02358
+0	queries	T	Small lookups	20 rows by index	SQLite	0.02159
+0	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11749
+0	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03017
+0	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11573
+0	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03100
+0	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11717
+0	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03172
+0	queries	T	Small lookups	1,000 rows by key range	DataArc	0.06739
+0	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08292
+0	queries	T	Small lookups	1,000 rows by key range	DataArc	0.05075
+0	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08427
+0	queries	T	Small lookups	1,000 rows by key range	DataArc	0.05152
+0	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08219
+0	queries	T	Loading and changing	Insert a tenth, foreign key	DataArc	225.32180
+0	queries	T	Loading and changing	Insert a tenth, foreign key	SQLite	151.02540
+0	queries	T	Loading and changing	Copy the table	DataArc	1591.93010
+0	queries	T	Loading and changing	Copy the table	SQLite	1554.98410
+0	queries	T	Loading and changing	Update a tenth of the rows	DataArc	1804.51630
+0	queries	T	Loading and changing	Update a tenth of the rows	SQLite	1164.72570
+0	queries	T	Loading and changing	Update an indexed column	DataArc	1473.29500
+0	queries	T	Loading and changing	Update an indexed column	SQLite	1576.09380
+0	queries	T	Loading and changing	Delete a tenth of the rows	DataArc	340.94650
+0	queries	T	Loading and changing	Delete a tenth of the rows	SQLite	1330.12680
+0	queries	T	Loading and changing	Add a column	DataArc	1685.40250
+0	queries	T	Loading and changing	Add a column	SQLite	1.41660
+0	queries	T	Loading and changing	Drop a column	DataArc	1664.14680
+0	queries	T	Loading and changing	Drop a column	SQLite	1202.81450
+0	tpch	V	SQLite 3.50.4
+0	tpch	V	TPC-H rows 4333909
+0	tpch	T	Setup	Load all eight tables	DataArc	44688.22440
+0	tpch	T	Setup	Load all eight tables	SQLite	10091.03890
+0	tpch	T	Setup	Create seven indexes	DataArc	4400.41440
+0	tpch	T	Setup	Create seven indexes	SQLite	13169.02390
+0	tpch	S	tpch	DataArc	925597696
+0	tpch	S	tpch	SQLite	623792128
+0	tpch	T	TPC-H	Q1	DataArc	55.34450 54.24410 54.40490 53.82890 54.31860 54.12030 54.18710 55.09050 54.46700 54.17310 55.39290 54.82730 56.15620 56.27090 55.74230
+0	tpch	T	TPC-H	Q1	SQLite	5571.36540
+0	tpch	T	TPC-H	Q2	DataArc	36.13100 23.23120 22.66710 26.09340 24.06990 23.90040 23.65460 21.83960 23.32360 21.95880 21.75760 23.11720 21.99310 21.69660 22.49070
+0	tpch	T	TPC-H	Q2	SQLite	12.53990 12.27940 12.11620 12.05950 12.39040 13.51250 12.20140 12.01390 12.61600 12.42170 12.09410 12.15460 12.00620 12.05480 12.01650
+0	tpch	T	TPC-H	Q3	DataArc	44.83740 40.39030 41.23840 41.21570 40.56330 41.17140 40.94600 41.26770 41.35060 40.92650 41.04600 43.74250 41.42490 42.33540 41.89560
+0	tpch	T	TPC-H	Q3	SQLite	513.72640 492.69290
+0	tpch	T	TPC-H	Q4	DataArc	87.82850 87.55270 87.05680 86.79060 88.86140 88.69930 87.29180 87.13060 86.54560 87.39810 86.25780 87.62510
+0	tpch	T	TPC-H	Q4	SQLite	84.43100 80.14620 80.99230 82.05110 80.90350 80.74320 84.48570 86.63350 84.64140 84.65610 93.01340 85.33660
+0	tpch	T	TPC-H	Q5	DataArc	47.15530 47.22050 46.45320 47.09410 47.07490 47.00080 46.42590 46.60260 46.57820 46.75430 47.75870 46.86520 47.56970 46.68380 47.07540
+0	tpch	T	TPC-H	Q5	SQLite	241.26720 245.05140 249.75640 248.40460 251.12350
+0	tpch	T	TPC-H	Q6	DataArc	23.34790 23.68940 23.52180 23.75160 23.39950 24.03330 23.29540 23.94320 23.24090 23.31750 23.44370 23.11080 24.09150 23.46550 23.29760
+0	tpch	T	TPC-H	Q6	SQLite	362.09610 349.63100 375.30730
+0	tpch	T	TPC-H	Q7	DataArc	47.09670 46.66040 46.97720 47.37250 47.64090 47.08010 47.67590 48.40170 48.58570 48.10640 54.66690 51.34850 49.30390 49.01760 48.60140
+0	tpch	T	TPC-H	Q7	SQLite	2389.82120
+0	tpch	T	TPC-H	Q8	DataArc	19.63340 12.50640 12.81360 13.45170 13.06660 12.59610 12.91080 13.01980 12.93180 12.76440 12.62250 13.00930 12.94960 12.93660 12.43440
+0	tpch	T	TPC-H	Q8	SQLite	552.33310 535.25730
+0	tpch	T	TPC-H	Q9	DataArc	1039.87760
+0	tpch	T	TPC-H	Q9	SQLite	2249.20480
+0	tpch	T	TPC-H	Q10	DataArc	62.02960 62.72420 63.41160 62.33360 61.98370 61.93880 62.08670 65.96500 62.12760 62.23220 62.27510 63.45310 63.13450 72.61020 62.34910
+0	tpch	T	TPC-H	Q10	SQLite	187.76950 184.39100 185.81710 194.96200 193.31690 194.46230
+0	tpch	T	TPC-H	Q11	DataArc	10.22840 7.65480 7.65910 8.03220 7.47070 7.83100 6.82440 8.75170 7.60030 8.41650 6.81330 8.44300 7.25410 8.11980 7.06940
+0	tpch	T	TPC-H	Q11	SQLite	101.02480 98.93840 97.31230 96.19080 95.80510 96.28010 96.16960 95.91960 96.03890 96.12060 96.20850
+0	tpch	T	TPC-H	Q12	DataArc	28.30030 28.16330 28.12090 28.06110 28.09080 28.00780 28.54020 28.39640 28.12150 28.92130 28.82280 28.32590 28.02470 28.02980 27.99610
+0	tpch	T	TPC-H	Q12	SQLite	809.03240 836.44730
+0	tpch	T	TPC-H	Q13	DataArc	106.65540 101.05340 99.22590 99.54420 100.93290 100.26230 100.38010 99.70220 98.83200 100.70110
+0	tpch	T	TPC-H	Q13	SQLite	751.32780 748.49650
+0	tpch	T	TPC-H	Q14	DataArc	30.60540 31.17510 31.24230 31.53020 31.70730 31.54190 31.31530 31.33530 31.30760 31.85590 31.36250 31.33090 31.59310 31.48570 31.40800
+0	tpch	T	TPC-H	Q14	SQLite	63.76550 52.95180 53.28060 52.95730 53.20270 53.05500 53.07780 52.94240 53.16530 63.58650 58.69160 56.01990 56.00830 55.82540 57.49830
+0	tpch	T	TPC-H	Q15	DataArc	53.43830 53.63520 53.64730 53.58220 54.11840 53.85070 53.33990 54.00140 54.43180 53.33640 53.63270 53.66950 53.74950 53.74080 53.33860
+0	tpch	T	TPC-H	Q15	SQLite	156.30860 153.97770 155.75500 154.15720 155.94830 157.44140 154.32690
+0	tpch	T	TPC-H	Q16	DataArc	30.97250 30.14370 29.77370 30.31290 28.91730 29.12570 29.50090 30.42240 29.83760 28.67640 29.19980 30.56120 29.24070 28.95430 29.00000
+0	tpch	T	TPC-H	Q16	SQLite	105.88080 106.01640 105.60260 104.40580 105.84060 105.18090 105.86970 105.41510 104.54140 105.21700
+0	tpch	T	TPC-H	Q17	DataArc	2.61070 2.52580 2.30570 2.75470 2.21060 2.25370 2.23850 2.13450 2.46080 2.42320 2.49340 2.21740 2.10130 2.12130 2.16360
+0	tpch	T	TPC-H	Q17	SQLite	56.18700 45.83400 44.86390 44.89470 46.99500 45.43560 44.76330 44.78310 44.89170 44.81540 44.83150 44.99250 44.67500 45.22260 44.68360
+0	tpch	T	TPC-H	Q18	DataArc	124.40310 126.41960 129.45070 127.11500 126.29000 124.77900 129.34300 126.26050
+0	tpch	T	TPC-H	Q18	SQLite	529.66000 528.45860
+0	tpch	T	TPC-H	Q19	DataArc	46.48360 46.39470 46.52810 56.31330 48.05680 55.14910 52.46590 50.03610 62.12000 55.11130 48.70120 48.11010 56.87230 58.46470 51.45850
+0	tpch	T	TPC-H	Q19	SQLite	2950.51300
+0	tpch	T	TPC-H	Q20	DataArc	233.89560 234.37080 243.47980 238.11010 231.17630
+0	tpch	T	TPC-H	Q20	SQLite	150.86130 149.41600 150.25160 162.64440 154.11190 150.71480 161.50890
+0	tpch	T	TPC-H	Q21	DataArc	5589.92000
+0	tpch	T	TPC-H	Q21	SQLite	263.89150 256.83750 267.37960 273.46290
+0	tpch	T	TPC-H	Q22	DataArc	24.44920 24.57570 23.97180 24.39170 23.81760 24.34730 23.99780 23.54690 23.97260 23.51000 23.74850 23.47570 23.87590 24.22710 24.05070
+0	tpch	T	TPC-H	Q22	SQLite	39.10320 38.93990 38.86420 38.72510 38.57610 38.29930 38.15150 38.22850 38.36340 38.23500 38.28670 39.25660 40.76070 38.72380 38.42660
+0	queries-1	T	Loading and changing	Load 100,000 rows	DataArc	411.30670
+0	queries-1	T	Loading and changing	Load 2 million rows	DataArc	9763.75910
+0	queries-1	T	Loading and changing	Create an index on numbers	DataArc	830.05850
+0	queries-1	T	Loading and changing	Create an index on text	DataArc	846.56380
+0	queries-1	S	sales	DataArc	221962240
+0	queries-1	T	Scans	Count all rows	DataArc	1.80900 2.08360 2.00860 1.68730 1.70160 1.58120 1.57440 1.57150 1.59230 1.69680 1.68880 1.76900 2.11470 1.71710 1.60240
+0	queries-1	T	Scans	Count with a filter	DataArc	16.26570 15.53110 15.62760 15.15950 15.08270 15.00040 15.00620 15.25740 15.11900 15.12880 15.01840 14.99040 15.03900 14.89680 15.03100
+0	queries-1	T	Scans	Sum of a product	DataArc	21.41150 21.26730 21.24150 21.43740 21.40600 21.11900 21.56060 21.74540 20.80900 21.30680 21.43880 21.30820 21.62800 21.37370 21.11080
+0	queries-1	T	Scans	Six aggregates	DataArc	29.89070 29.69170 29.63430 29.82140 29.66080 29.77550 29.58020 30.12920 30.12250 30.22010 30.08590 29.89650 29.67450 29.96460 29.85840
+0	queries-1	T	Scans	Conditional sums	DataArc	71.51950 72.40420 73.14180 73.81200 72.01800 72.37240 71.16530 74.16340 71.60830 71.75600 71.73700 71.22930 71.04860 71.60540
+0	queries-1	T	Scans	Read every row out	DataArc	499.42120 493.83510 496.55940
+0	queries-1	T	Grouping	Group by 10 groups	DataArc	52.33340 52.17220 52.24860 50.58800 51.01240 53.97090 51.53200 50.68670 49.77710 50.38880 50.71170 49.89310 50.54090 50.73470 50.36210
+0	queries-1	T	Grouping	Group by two columns	DataArc	59.18500 59.28660 63.42540 58.96300 59.46310 59.27730 60.24000 61.37880 61.32970 60.43530 59.25780 60.02390 59.28200 58.89090 59.35560
+0	queries-1	T	Grouping	Group by many groups	DataArc	119.56230 117.43140 117.93690 134.24750 118.39830 116.90180 126.80280 123.97270 119.29410
+0	queries-1	T	Grouping	Group by a text column	DataArc	104.40460 105.24640 104.50530 104.79610 105.15500 104.49870 104.98080 105.80400 107.15560 106.38910
+0	queries-1	T	Grouping	HAVING	DataArc	87.38020 89.66390 89.29540 85.37990 88.64740 87.54570 85.97680 89.48040 88.95630 86.97210 84.16120 90.13480
+0	queries-1	T	Grouping	Count distinct numbers	DataArc	370.14410 339.59740 349.38460
+0	queries-1	T	Grouping	Count distinct texts	DataArc	142.20270 138.19740 135.60540 134.28450 134.05250 134.05900 135.01560 135.26590
+0	queries-1	T	Joins	Join and group	DataArc	170.33230 174.04980 162.98450 159.38570 162.75780 160.96080 162.26120
+0	queries-1	T	Joins	Join three tables	DataArc	296.93380 310.43290 314.61180 314.68970
+0	queries-1	T	Joins	Join with a narrow filter	DataArc	4.85380 2.66590 2.62430 2.74530 2.90520 2.98050 2.74170 2.63190 2.54320 2.63070 2.76350 2.92270 2.74100 2.63010 2.49000
+0	queries-1	T	Joins	Left join	DataArc	21.23130 20.25080 20.22140 20.16610 20.47990 20.21660 20.78160 21.88230 20.09380 20.20090 20.18100 20.50710 20.21550 20.67850 20.48100
+0	queries-1	T	Joins	Join the table to itself	DataArc	294.91440 299.23560 292.01310 299.91800
+0	queries-1	T	Subqueries and sets	NOT EXISTS	DataArc	26.48150 23.05970 22.33250 22.10120 21.93280 22.04250 21.76700 21.58630 21.88740 22.24680 22.44630 21.99720 21.73440 22.23470 21.98900
+0	queries-1	T	Subqueries and sets	IN with a subquery	DataArc	48.13450 48.78750 48.66120 48.48010 49.79860 48.41750 48.13810 48.46450 48.55640 48.99380 48.39640 48.59360 48.40090 48.95730 49.99770
+0	queries-1	T	Subqueries and sets	Correlated subquery	DataArc	491.08120 463.90420 497.03560
+0	queries-1	T	Subqueries and sets	WITH used twice	DataArc	78.94420 78.66310 79.23020 85.15320 80.62230 81.06130 78.92970 88.82660 78.82370 78.62160 78.59860 80.81400 80.61380
+0	queries-1	T	Subqueries and sets	UNION	DataArc	41.62590 38.53420 40.04120 40.15210 38.81840 40.09720 38.12240 39.20500 38.58630 38.53720 39.56450 37.20510 39.77600 39.71690 38.59770
+0	queries-1	T	Subqueries and sets	EXCEPT	DataArc	182.35840 171.76060 188.19760 191.97950 180.30990 183.87640
+0	queries-1	T	Sorting	Sort and keep 100	DataArc	158.40360 160.51060 160.59460 160.65990 164.34900 160.38060 164.22610
+0	queries-1	T	Sorting	Sort all rows	DataArc	396.88660 411.85230 395.48760
+0	queries-1	T	Sorting	Sort all rows by text	DataArc	991.57500 990.06840
+0	queries-1	T	Window functions	Running total	DataArc	541.20660 534.22600
+0	queries-1	T	Window functions	Top 3 per customer	DataArc	544.67620 541.31140
+0	queries-1	T	Window functions	Difference to the row before	DataArc	467.17970 465.58620 468.09630
+0	queries-1	T	Window functions	Moving average	DataArc	260.38680 257.63030 258.33350 263.36970
+0	queries-1	T	Text	LIKE '%99%'	DataArc	81.09400 83.90170 82.36710 82.56040 82.51210 82.09450 82.37390 82.59020 82.57140 83.20180 82.38410 85.49900 82.33820
+0	queries-1	T	Text	LIKE 'tag12%'	DataArc	51.31150 51.46270 51.28580 50.62140 51.03680 51.81770 51.83360 51.08350 56.53590 52.29040 51.07070 51.14220 51.15750 51.76880 51.22260
+0	queries-1	T	Text	Text functions	DataArc	1929.65020
+0	queries-1	T	Small lookups	One row by primary key	DataArc	0.01380
+0	queries-1	T	Small lookups	One row by primary key	DataArc	0.01370
+0	queries-1	T	Small lookups	One row by primary key	DataArc	0.01374
+0	queries-1	T	Small lookups	20 rows by index	DataArc	0.02650
+0	queries-1	T	Small lookups	20 rows by index	DataArc	0.02431
+0	queries-1	T	Small lookups	20 rows by index	DataArc	0.02504
+0	queries-1	T	Small lookups	Join 20 rows to two tables	DataArc	0.11592
+0	queries-1	T	Small lookups	Join 20 rows to two tables	DataArc	0.11359
+0	queries-1	T	Small lookups	Join 20 rows to two tables	DataArc	0.11384
+0	queries-1	T	Small lookups	1,000 rows by key range	DataArc	0.07718
+0	queries-1	T	Small lookups	1,000 rows by key range	DataArc	0.05204
+0	queries-1	T	Small lookups	1,000 rows by key range	DataArc	0.05090
+0	queries-1	T	Loading and changing	Insert a tenth, foreign key	DataArc	273.05800
+0	queries-1	T	Loading and changing	Copy the table	DataArc	1474.41660
+0	queries-1	T	Loading and changing	Update a tenth of the rows	DataArc	1736.22130
+0	queries-1	T	Loading and changing	Update an indexed column	DataArc	1515.15360
+0	queries-1	T	Loading and changing	Delete a tenth of the rows	DataArc	198.42650
+0	queries-1	T	Loading and changing	Add a column	DataArc	1820.66900
+0	queries-1	T	Loading and changing	Drop a column	DataArc	1794.99820
+0	scale-10000	V	SQLite 3.50.4
+0	scale-10000	T	Loading and changing	Create an index on numbers	DataArc	4.81570
+0	scale-10000	T	Loading and changing	Create an index on numbers	SQLite	6.68640
+0	scale-10000	S	sales	DataArc	1318912
+0	scale-10000	S	sales	SQLite	520192
+0	scale-10000	T	Scans	Count with a filter	DataArc	0.10830 0.06870 0.06560 0.06500 0.06480 0.06460 0.06410 0.06450 0.06410 0.06430 0.06430 0.06410 0.06400 0.06430 0.06430
+0	scale-10000	T	Scans	Count with a filter	SQLite	0.80590 0.65570 0.70300 0.82850 0.63890 0.63910 0.63650 0.63400 0.63620 0.71530 0.63630 0.63850 0.63710 0.63710 0.63580
+0	scale-10000	T	Grouping	Group by 10 groups	DataArc	0.32520 0.24390 0.23400 0.22650 0.22270 0.22180 0.22860 0.21880 0.22430 0.22360 0.22550 0.22900 0.22030 0.21920 0.22560
+0	scale-10000	T	Grouping	Group by 10 groups	SQLite	4.61000 4.53450 4.53250 4.56040 4.63490 4.54970 4.51480 4.86650 4.79370 4.63050 4.60300 4.47780 4.56280 4.61260 4.65720
+0	scale-10000	T	Joins	Join and group	DataArc	1.38490 1.05250 1.01820 1.01970 0.94420 1.01080 0.94390 0.93600 0.93890 0.95080 0.94600 0.97460 1.00410 0.97870 0.95710
+0	scale-10000	T	Joins	Join and group	SQLite	6.90740 6.67400 6.65500 6.62660 6.65440 6.62170 6.65800 6.60310 6.64930 6.60720 6.62690 6.55640 6.45710 6.61390 6.82640
+0	scale-10000	T	Subqueries and sets	Correlated subquery	DataArc	1.30540 1.05800 1.00050 0.94450 0.92980 1.03050 1.09010 1.09270 1.14990 0.98070 1.02450 1.18730 0.93520 0.97540 0.96790
+0	scale-10000	T	Subqueries and sets	Correlated subquery	SQLite	59.66080 60.95060 61.31550 59.86670 58.82720 59.35700 58.46960 58.28920 58.77920 59.66030 58.70860 58.36350 58.89920 59.26750 58.96350
+0	scale-10000	T	Sorting	Sort all rows	DataArc	2.54000 2.45690 2.42910 2.40120 2.45520 2.47250 2.39310 2.74050 2.41600 2.33870 2.61220 2.48120 2.38120 2.69700 2.42700
+0	scale-10000	T	Sorting	Sort all rows	SQLite	7.20570 7.10620 7.15770 7.11190 7.11150 7.11110 7.29620 7.39990 7.52250 7.04280 7.22720 6.98730 7.18500 6.94420 7.24800
+0	scale-10000	T	Window functions	Running total	DataArc	2.20140 2.17530 2.19860 2.17100 2.05650 2.03520 2.05130 2.04070 2.01550 2.15380 2.24810 2.10340 2.01930 2.00850 2.06620
+0	scale-10000	T	Window functions	Running total	SQLite	15.99110 15.68540 15.70370 15.66600 16.00330 16.11790 16.18110 16.19790 16.16250 16.03920 16.18960 16.10110 16.25500 16.12990 16.09610
+0	scale-10000	T	Small lookups	One row by primary key	DataArc	0.01289
+0	scale-10000	T	Small lookups	One row by primary key	SQLite	0.00444
+0	scale-10000	T	Small lookups	One row by primary key	DataArc	0.01277
+0	scale-10000	T	Small lookups	One row by primary key	SQLite	0.00442
+0	scale-10000	T	Small lookups	One row by primary key	DataArc	0.01273
+0	scale-10000	T	Small lookups	One row by primary key	SQLite	0.00445
+0	scale-10000	T	Small lookups	20 rows by index	DataArc	0.01855
+0	scale-10000	T	Small lookups	20 rows by index	SQLite	0.01079
+0	scale-10000	T	Small lookups	20 rows by index	DataArc	0.01829
+0	scale-10000	T	Small lookups	20 rows by index	SQLite	0.01048
+0	scale-10000	T	Small lookups	20 rows by index	DataArc	0.01772
+0	scale-10000	T	Small lookups	20 rows by index	SQLite	0.01059
+0	scale-100000	V	SQLite 3.50.4
+0	scale-100000	T	Loading and changing	Create an index on numbers	DataArc	24.87680
+0	scale-100000	T	Loading and changing	Create an index on numbers	SQLite	56.82870
+0	scale-100000	S	sales	DataArc	11288576
+0	scale-100000	S	sales	SQLite	4759552
+0	scale-100000	T	Scans	Count with a filter	DataArc	0.76890 0.66260 0.65990 0.58530 0.61040 0.59360 0.57690 0.70700 0.64700 0.72750 0.67340 0.64360 0.79070 0.87640 0.79640
+0	scale-100000	T	Scans	Count with a filter	SQLite	7.50790 7.46920 7.35590 7.50210 7.36620 7.31370 7.42550 7.34580 7.57590 7.33170 7.40520 7.35820 7.40300 7.48760 7.35470
+0	scale-100000	T	Grouping	Group by 10 groups	DataArc	1.37080 1.26120 1.42100 1.38710 1.23100 1.23350 1.28160 1.58120 1.28750 1.26980 1.29000 1.21260 1.45340 1.30780 1.37320
+0	scale-100000	T	Grouping	Group by 10 groups	SQLite	53.45900 53.29960 52.34620 52.67050 52.39210 52.51620 52.54510 52.34930 52.79720 52.63390 52.00380 52.99320 52.35100 52.37550 52.58160
+0	scale-100000	T	Joins	Join and group	DataArc	4.69780 3.38830 3.20710 3.18740 2.55390 2.78680 2.55590 2.87850 2.63120 2.58800 2.47210 2.47690 2.42020 2.50690 2.65730
+0	scale-100000	T	Joins	Join and group	SQLite	85.75940 85.17740 85.57920 84.71500 84.90530 83.91610 83.98830 83.41860 84.76930 84.43730 86.55740 83.93310
+0	scale-100000	T	Subqueries and sets	Correlated subquery	DataArc	6.11670 5.85540 6.44110 5.64980 5.52580 5.66120 6.04750 5.47320 5.75020 5.51300 6.08090 6.08900 5.52760 5.87460 6.30100
+0	scale-100000	T	Subqueries and sets	Correlated subquery	SQLite	833.56230 838.94890
+0	scale-100000	T	Sorting	Sort all rows	DataArc	16.96120 16.17010 16.13340 16.30010 15.30770 15.30230 15.22060 14.40380 13.93400 13.88990 15.23160 14.90030 15.44650 15.84980 15.59070
+0	scale-100000	T	Sorting	Sort all rows	SQLite	80.56790 78.50010 79.60440 76.09230 78.65500 81.04710 80.68400 76.86980 74.82730 75.39230 89.37630 76.88280 75.88930
+0	scale-100000	T	Window functions	Running total	DataArc	19.11030 16.77530 15.15410 17.76480 15.52250 18.64290 15.30720 16.29330 16.54630 16.87870 17.48140 16.86610 15.54850 15.81570 16.74540
+0	scale-100000	T	Window functions	Running total	SQLite	176.21870 172.11340 177.48200 172.76420 171.95500 173.01440
+0	scale-100000	T	Small lookups	One row by primary key	DataArc	0.01323
+0	scale-100000	T	Small lookups	One row by primary key	SQLite	0.00459
+0	scale-100000	T	Small lookups	One row by primary key	DataArc	0.01323
+0	scale-100000	T	Small lookups	One row by primary key	SQLite	0.00482
+0	scale-100000	T	Small lookups	One row by primary key	DataArc	0.01311
+0	scale-100000	T	Small lookups	One row by primary key	SQLite	0.00458
+0	scale-100000	T	Small lookups	20 rows by index	DataArc	0.02067
+0	scale-100000	T	Small lookups	20 rows by index	SQLite	0.01308
+0	scale-100000	T	Small lookups	20 rows by index	DataArc	0.01968
+0	scale-100000	T	Small lookups	20 rows by index	SQLite	0.01285
+0	scale-100000	T	Small lookups	20 rows by index	DataArc	0.01977
+0	scale-100000	T	Small lookups	20 rows by index	SQLite	0.01290
+0	scale-1000000	V	SQLite 3.50.4
+0	scale-1000000	T	Loading and changing	Create an index on numbers	DataArc	340.31400
+0	scale-1000000	T	Loading and changing	Create an index on numbers	SQLite	835.15400
+0	scale-1000000	S	sales	DataArc	111075328
+0	scale-1000000	S	sales	SQLite	48271360
+0	scale-1000000	T	Scans	Count with a filter	DataArc	4.39350 4.19730 4.10720 4.10330 4.13890 4.00810 4.04220 4.06370 4.23230 4.02040 3.98570 4.03720 4.10020 4.01410 3.93210
+0	scale-1000000	T	Scans	Count with a filter	SQLite	74.63530 73.64720 73.94500 70.16140 74.83380 75.55220 74.18750 73.54300 69.41910 73.74760 73.45100 73.99340 73.32030 68.50040
+0	scale-1000000	T	Grouping	Group by 10 groups	DataArc	5.79170 5.58830 5.27490 5.37490 5.34620 5.42460 5.40720 5.59280 5.37160 5.58520 5.33500 5.37340 5.14240 5.61160 5.54090
+0	scale-1000000	T	Grouping	Group by 10 groups	SQLite	678.32170 680.96150
+0	scale-1000000	T	Joins	Join and group	DataArc	20.95420 15.86230 15.67870 15.82530 15.64780 15.77140 15.50350 15.67920 15.20920 15.79340 15.89340 15.69460 15.96420 16.21150 16.31920
+0	scale-1000000	T	Joins	Join and group	SQLite	1171.09280
+0	scale-1000000	T	Subqueries and sets	Correlated subquery	DataArc	70.76720 70.02170 69.44570 72.00350 69.84290 69.28020 70.43590 68.73380 68.63520 68.37080 68.70670 70.31280 70.82620 69.84450 72.04770
+0	scale-1000000	T	Subqueries and sets	Correlated subquery	SQLite	14837.90400
+0	scale-1000000	T	Sorting	Sort all rows	DataArc	124.68710 122.70210 123.86620 123.57390 123.05000 124.17770 123.29340 127.58380
+0	scale-1000000	T	Sorting	Sort all rows	SQLite	1069.31490
+0	scale-1000000	T	Window functions	Running total	DataArc	196.41360 197.08100 188.51630 190.75980 188.76240 189.29890
+0	scale-1000000	T	Window functions	Running total	SQLite	2007.80370
+0	scale-1000000	T	Small lookups	One row by primary key	DataArc	0.01370
+0	scale-1000000	T	Small lookups	One row by primary key	SQLite	0.00487
+0	scale-1000000	T	Small lookups	One row by primary key	DataArc	0.01396
+0	scale-1000000	T	Small lookups	One row by primary key	SQLite	0.00489
+0	scale-1000000	T	Small lookups	One row by primary key	DataArc	0.01363
+0	scale-1000000	T	Small lookups	One row by primary key	SQLite	0.00510
+0	scale-1000000	T	Small lookups	20 rows by index	DataArc	0.02927
+0	scale-1000000	T	Small lookups	20 rows by index	SQLite	0.01953
+0	scale-1000000	T	Small lookups	20 rows by index	DataArc	0.02340
+0	scale-1000000	T	Small lookups	20 rows by index	SQLite	0.01943
+0	scale-1000000	T	Small lookups	20 rows by index	DataArc	0.02324
+0	scale-1000000	T	Small lookups	20 rows by index	SQLite	0.02087
+0	scale-10000000	V	SQLite 3.50.4
+0	scale-10000000	T	Loading and changing	Create an index on numbers	DataArc	4075.50200
+0	scale-10000000	T	Loading and changing	Create an index on numbers	SQLite	13707.73030
+0	scale-10000000	S	sales	DataArc	1109319680
+0	scale-10000000	S	sales	SQLite	504827904
+0	scale-10000000	T	Scans	Count with a filter	DataArc	37.25840 38.11220 36.59300 36.58270 36.36310 36.50860 36.50430 36.26900 36.58530 36.74060 38.86650 36.86000 36.70160 36.24640 36.30150
+0	scale-10000000	T	Scans	Count with a filter	SQLite	760.57710 753.23250
+0	scale-10000000	T	Grouping	Group by 10 groups	DataArc	50.60970 51.95820 51.36530 49.56380 49.04510 49.22920 49.25760 48.93470 48.98120 49.08570 49.24340 49.82820 49.43340 50.55870 50.98680
+0	scale-10000000	T	Grouping	Group by 10 groups	SQLite	8736.46400
+0	scale-10000000	T	Joins	Join and group	DataArc	498.71350 489.61430 507.46390
+0	scale-10000000	T	Joins	Join and group	SQLite	15427.11190
+0	scale-10000000	T	Subqueries and sets	Correlated subquery	DataArc	1598.97090
+0	scale-10000000	L	Subqueries and sets	Correlated subquery	SQLite	150
+0	scale-10000000	T	Sorting	Sort all rows	DataArc	1566.37770
+0	scale-10000000	T	Sorting	Sort all rows	SQLite	16462.54460
+0	scale-10000000	T	Window functions	Running total	DataArc	2378.28900
+0	scale-10000000	T	Window functions	Running total	SQLite	23120.37040
+0	scale-10000000	T	Small lookups	One row by primary key	DataArc	0.01421
+0	scale-10000000	T	Small lookups	One row by primary key	SQLite	0.00516
+0	scale-10000000	T	Small lookups	One row by primary key	DataArc	0.01435
+0	scale-10000000	T	Small lookups	One row by primary key	SQLite	0.00519
+0	scale-10000000	T	Small lookups	One row by primary key	DataArc	0.01401
+0	scale-10000000	T	Small lookups	One row by primary key	SQLite	0.00516
+0	scale-10000000	T	Small lookups	20 rows by index	DataArc	0.03047
+0	scale-10000000	T	Small lookups	20 rows by index	SQLite	0.02480
+0	scale-10000000	T	Small lookups	20 rows by index	DataArc	0.02955
+0	scale-10000000	T	Small lookups	20 rows by index	SQLite	0.02570
+0	scale-10000000	T	Small lookups	20 rows by index	DataArc	0.03037
+0	scale-10000000	T	Small lookups	20 rows by index	SQLite	0.02521
+1	clients	V	SQLite 3.50.4
+1	clients	C	read	1	SQLite	195848.0	5.0	6.6	229.1
+1	clients	C	read	1	DataArc	75048.5	13.1	19.3	184.4
+1	clients	C	read	2	SQLite	317408.0	6.2	9.8	232.3
+1	clients	C	read	2	DataArc	145807.0	13.4	21.3	3076.7
+1	clients	C	read	4	SQLite	600999.0	6.5	8.8	1109.0
+1	clients	C	read	4	DataArc	282987.5	13.8	19.9	472.1
+1	clients	C	read	8	SQLite	852689.5	6.7	12.2	38898.9
+1	clients	C	read	8	DataArc	386869.0	14.9	21.7	45558.4
+1	clients	C	read	16	SQLite	868011.5	6.7	10.4	100592.4
+1	clients	C	read	16	DataArc	366091.5	15.8	22.8	104147.9
+1	clients	C	read	32	SQLite	913751.5	6.7	10.7	172708.7
+1	clients	C	read	32	DataArc	376930.5	15.0	21.9	328484.1
+1	clients	C	insert	1	SQLite	1947.0	504.8	812.6	3423.9
+1	clients	C	insert	1	DataArc	2050.5	464.6	703.6	2283.7
+1	clients	C	insert	2	SQLite	1871.0	551.7	814.9	2070340.5
+1	clients	C	insert	2	DataArc	2315.0	533.2	8792.4	26943.7
+1	clients	C	insert	4	SQLite	1903.0	515.7	903.1	2159168.9
+1	clients	C	insert	4	DataArc	2649.0	497.9	22244.0	59114.6
+1	clients	C	insert	8	SQLite	1906.5	522.3	866.0	2382969.5
+1	clients	C	insert	8	DataArc	2884.0	547.8	41703.9	118685.6
+1	clients	C	insert	16	SQLite	1935.0	508.5	859.5	3246488.0
+1	clients	C	insert	16	DataArc	2845.5	543.2	79337.5	196797.1
+1	clients	C	insert	32	SQLite	1991.0	464.3	1385.5	5111667.9
+1	clients	C	insert	32	DataArc	2864.0	551.2	140578.6	499238.1
+1	clients	C	update	1	SQLite	1784.0	463.6	721.2	80157.5
+1	clients	C	update	1	DataArc	1983.5	477.9	775.5	3089.5
+1	clients	C	update	2	SQLite	1664.0	554.1	779.9	1183850.9
+1	clients	C	update	2	DataArc	1989.0	972.7	1428.9	11008.9
+1	clients	C	update	4	SQLite	1767.5	500.4	919.5	1511343.5
+1	clients	C	update	4	DataArc	3782.0	939.4	5431.0	32821.6
+1	clients	C	update	8	SQLite	1692.5	548.7	1618.0	2498473.3
+1	clients	C	update	8	DataArc	4162.5	1251.8	11030.6	29218.4
+1	clients	C	update	16	SQLite	1795.5	499.2	2398.7	3036844.5
+1	clients	C	update	16	DataArc	4212.0	2724.2	21678.2	58269.2
+1	clients	C	update	32	SQLite	1759.0	527.6	129567.6	4787598.6
+1	clients	C	update	32	DataArc	4328.0	6220.0	40328.0	79518.8
+1	clients	C	transfer	1	SQLite	1477.0	494.6	828.7	59669.8
+1	clients	C	transfer	1	DataArc	1862.0	508.2	826.4	1507.9
+1	clients	C	transfer	2	SQLite	1593.5	527.3	3363.7	255590.3
+1	clients	C	transfer	2	DataArc	1950.0	1003.2	1412.3	1859.0
+1	clients	C	transfer	4	SQLite	1621.0	519.3	7058.9	1849317.1
+1	clients	C	transfer	4	DataArc	3453.0	1150.2	1638.9	4880.2
+1	clients	C	transfer	8	SQLite	1606.0	531.2	13814.9	2380471.5
+1	clients	C	transfer	8	DataArc	5838.0	1280.9	3463.9	8258.4
+1	clients	C	transfer	16	SQLite	1615.0	523.2	35774.0	3074817.6
+1	clients	C	transfer	16	DataArc	6338.0	2177.5	8637.5	98157.9
+1	clients	C	transfer	32	SQLite	1566.0	535.3	703962.5	3801103.2
+1	clients	C	transfer	32	DataArc	6625.0	4566.5	17076.6	34090.8
+1	clients	C	mixed	1	SQLite	16182.5	5.5	564.5	85185.2
+1	clients	C	mixed	1	DataArc	14888.0	14.3	587.5	931.4
+1	clients	C	mixed	2	SQLite	15750.5	11.6	585.5	870379.6
+1	clients	C	mixed	2	DataArc	20974.5	14.3	997.6	5771.3
+1	clients	C	mixed	4	SQLite	15699.5	12.1	596.0	761841.6
+1	clients	C	mixed	4	DataArc	34317.5	15.2	1212.0	3707.8
+1	clients	C	mixed	8	SQLite	15488.0	12.4	603.2	2063701.4
+1	clients	C	mixed	8	DataArc	57109.0	16.0	1739.0	6935.3
+1	clients	C	mixed	16	SQLite	14848.0	12.6	663.6	2164843.2
+1	clients	C	mixed	16	DataArc	63917.5	16.6	4195.9	19432.9
+1	clients	C	mixed	32	SQLite	14378.5	12.5	674.3	2711309.3
+1	clients	C	mixed	32	DataArc	63564.0	17.0	9114.0	28867.9
+1	queries	V	SQLite 3.50.4
+1	queries	T	Loading and changing	Load 100,000 rows	DataArc	563.07170
+1	queries	T	Loading and changing	Load 100,000 rows	SQLite	104.51290
+1	queries	T	Loading and changing	Load 2 million rows	DataArc	12810.49820
+1	queries	T	Loading and changing	Load 2 million rows	SQLite	2175.54350
+1	queries	T	Loading and changing	Create an index on numbers	SQLite	1918.33150
+1	queries	T	Loading and changing	Create an index on numbers	DataArc	655.47760
+1	queries	T	Loading and changing	Create an index on text	SQLite	2433.14440
+1	queries	T	Loading and changing	Create an index on text	DataArc	693.60390
+1	queries	S	sales	DataArc	221962240
+1	queries	S	sales	SQLite	129556480
+1	queries	T	Scans	Count all rows	DataArc	0.88020 0.82820 0.73690 0.75320 0.85400 0.77700 0.69210 0.67220 0.66660 0.66410 0.68980 0.66610 0.67990 0.66220 0.62550
+1	queries	T	Scans	Count all rows	SQLite	0.62470 0.54310 0.35880 0.26650 0.24990 0.25500 0.60470 0.54350 0.51500 0.55070 0.51200 0.42950 0.30530 0.25270 0.24340
+1	queries	T	Scans	Count with a filter	DataArc	7.70140 7.81670 8.31330 7.72200 7.90590 8.35700 7.70820 8.71390 7.68600 7.66480 8.21900 7.68050 7.62030 7.66090 7.62820
+1	queries	T	Scans	Count with a filter	SQLite	149.16360 147.51150 146.80400 146.99640 147.04000 147.29190 148.54440
+1	queries	T	Scans	Sum of a product	DataArc	8.05130 8.02270 8.13920 8.44990 8.69940 9.10600 8.35060 8.48100 8.19910 8.80470 8.15000 8.31480 8.28280 8.54410 8.27140
+1	queries	T	Scans	Sum of a product	SQLite	174.94270 171.52260 168.44100 169.54520 171.47960 173.39020
+1	queries	T	Scans	Six aggregates	DataArc	8.46920 8.50550 8.55560 9.42100 8.60370 8.47000 8.86240 8.57710 8.95370 8.63050 10.45280 8.92620 9.35620 10.24770 8.95850
+1	queries	T	Scans	Six aggregates	SQLite	333.45540 337.84430 341.12450
+1	queries	T	Scans	Conditional sums	DataArc	14.54400 19.19790 14.49080 15.10590 14.06660 14.61040 14.18020 14.21390 14.13100 14.39450 14.50190 14.40860 14.01060 15.50840 16.49400
+1	queries	T	Scans	Conditional sums	SQLite	235.61710 233.32420 238.84590 235.19630 238.53600
+1	queries	T	Scans	Read every row out	DataArc	448.15060 443.24460 442.56710
+1	queries	T	Scans	Read every row out	SQLite	674.25300 674.26800
+1	queries	T	Grouping	Group by 10 groups	DataArc	12.16010 12.73050 11.59230 11.67170 12.15170 11.61420 11.60510 11.75390 11.88900 11.71840 11.96780 11.43910 11.43410 10.03380 9.74450
+1	queries	T	Grouping	Group by 10 groups	SQLite	1478.52220
+1	queries	T	Grouping	Group by two columns	DataArc	12.74780 12.51000 13.02260 11.34650 12.43000 11.47560 11.63370 11.44220 12.66410 11.28180 15.18090 13.90150 12.51140 11.59790 11.10710
+1	queries	T	Grouping	Group by two columns	SQLite	1797.13690
+1	queries	T	Grouping	Group by many groups	DataArc	95.68570 101.85660 96.77020 100.90860 95.96810 95.39120 95.30550 92.61940 97.81450 99.89040 91.80650
+1	queries	T	Grouping	Group by many groups	SQLite	1530.58540
+1	queries	T	Grouping	Group by a text column	DataArc	21.52750 21.14770 21.09750 20.92340 21.29560 20.90610 20.91110 20.95640 20.58250 21.21350 21.14270 20.69860 21.17300 21.71680 21.12370
+1	queries	T	Grouping	Group by a text column	SQLite	2170.20010
+1	queries	T	Grouping	HAVING	DataArc	75.25230 68.79470 69.39270 69.68920 75.39910 69.73340 79.81410 71.48260 70.65080 72.05680 68.63530 70.32120 68.68220 69.10070 70.61180
+1	queries	T	Grouping	HAVING	SQLite	111.81690 106.68800 104.39190 106.94130 109.01860 108.39530 109.10010 108.21220 106.46980 108.58680
+1	queries	T	Grouping	Count distinct numbers	DataArc	202.02190 193.69400 207.41990 206.70180 203.15760
+1	queries	T	Grouping	Count distinct numbers	SQLite	30.95660 30.19510 30.24990 30.26430 30.27990 30.14350 30.08510 30.31240 30.07890 30.26010 30.26220 30.33110 30.35200 30.00330 30.19380
+1	queries	T	Grouping	Count distinct texts	DataArc	27.87030 27.82280 27.67850 27.25480 26.65960 26.95790 26.99870 26.47310 26.69410 26.50020 27.00790 26.91010 26.54920 26.53930 26.93920
+1	queries	T	Grouping	Count distinct texts	SQLite	751.54130 766.35960
+1	queries	T	Joins	Join and group	DataArc	38.19720 32.92730 31.99710 39.59600 89.49590 92.64170 43.08550 37.06070 32.62070 32.80820 33.67950 33.00860 31.53890 31.98460 32.54220
+1	queries	T	Joins	Join and group	SQLite	2630.14110
+1	queries	T	Joins	Join three tables	DataArc	58.78230 58.98570 58.67220 57.66490 59.20220 57.63110 58.52090 56.45150 56.49360 57.02150 58.99850 58.41030 65.46310 74.17250 65.54140
+1	queries	T	Joins	Join three tables	SQLite	5046.62270
+1	queries	T	Joins	Join with a narrow filter	DataArc	5.63220 1.53220 1.46950 1.40240 1.40650 1.48310 1.33880 1.43280 1.57340 1.22800 1.39760 1.32030 1.21470 1.54940 1.23970
+1	queries	T	Joins	Join with a narrow filter	SQLite	10.57420 8.93870 9.07150 8.90250 8.92830 9.06940 8.45840 8.98810 8.90600 8.73380 8.76360 8.76400 9.09760 9.25810 9.29940
+1	queries	T	Joins	Left join	DataArc	10.63360 10.66040 10.20320 11.08220 10.56740 11.81170 12.57130 12.84170 11.03900 11.59290 11.89560 11.49820 11.22600 11.48320 11.22450
+1	queries	T	Joins	Left join	SQLite	1594.01760
+1	queries	T	Joins	Join the table to itself	DataArc	120.69590 127.95930 122.64230 123.45210 122.51510 120.42700 117.21520 116.96620 122.17570
+1	queries	T	Joins	Join the table to itself	SQLite	304.25750 298.97750 300.65630 296.32640
+1	queries	T	Subqueries and sets	NOT EXISTS	DataArc	14.18150 13.76970 14.37860 14.70400 14.24420 14.31720 14.48810 14.13360 13.73310 14.23060 14.70780 13.90620 14.04410 13.65280 14.71000
+1	queries	T	Subqueries and sets	NOT EXISTS	SQLite	646.49320 664.19300
+1	queries	T	Subqueries and sets	IN with a subquery	DataArc	12.39890 11.56180 13.92910 12.34660 12.11100 11.84970 12.13520 12.15930 11.61450 11.63920 11.59860 13.06040 13.97810 11.79570 11.16700
+1	queries	T	Subqueries and sets	IN with a subquery	SQLite	160.21450 164.64270 158.14310 155.84820 151.76890 151.51070 151.69760
+1	queries	T	Subqueries and sets	Correlated subquery	DataArc	199.89650 189.92490 182.13720 184.78350 186.05150 201.45980
+1	queries	T	Subqueries and sets	Correlated subquery	SQLite	32399.93990
+1	queries	T	Subqueries and sets	WITH used twice	DataArc	20.03230 20.16900 20.47250 20.11180 20.34470 19.94040 19.73710 19.86730 20.36470 19.81700 20.11540 20.39870 19.68220 20.13930 22.29320
+1	queries	T	Subqueries and sets	WITH used twice	SQLite	1869.56940
+1	queries	T	Subqueries and sets	UNION	DataArc	37.91920 37.81640 27.81570 27.01880 27.23140 26.86680 27.00960 26.86030 26.80650 27.82130 26.90500 29.17780 29.40450 27.34660 26.78330
+1	queries	T	Subqueries and sets	UNION	SQLite	353.82540 354.59510 356.56300
+1	queries	T	Subqueries and sets	EXCEPT	DataArc	186.37610 187.41810 187.58790 189.71560 193.96200 191.48720
+1	queries	T	Subqueries and sets	EXCEPT	SQLite	615.41270 607.44640
+1	queries	T	Sorting	Sort and keep 100	DataArc	44.57960 41.59090 50.70190 42.50430 43.66320 41.49860 48.02420 46.39800 48.22380 47.94160 47.66300 43.35760 47.05020 47.26230 51.66330
+1	queries	T	Sorting	Sort and keep 100	SQLite	192.84830 191.49410 190.59590 192.37930 197.82670 194.90600
+1	queries	T	Sorting	Sort all rows	DataArc	256.55050 252.02770 258.06760 254.79860
+1	queries	T	Sorting	Sort all rows	SQLite	2452.43840
+1	queries	T	Sorting	Sort all rows by text	DataArc	576.80680 550.59910
+1	queries	T	Sorting	Sort all rows by text	SQLite	2356.87240
+1	queries	T	Window functions	Running total	DataArc	388.14340 383.39080 383.66140
+1	queries	T	Window functions	Running total	SQLite	4292.59530
+1	queries	T	Window functions	Top 3 per customer	DataArc	351.64970 352.38310 365.29690
+1	queries	T	Window functions	Top 3 per customer	SQLite	3681.75550
+1	queries	T	Window functions	Difference to the row before	DataArc	316.46640 320.48470 320.33730 313.94580
+1	queries	T	Window functions	Difference to the row before	SQLite	2630.19100
+1	queries	T	Window functions	Moving average	DataArc	228.00720 230.53360 227.73770 225.94520 229.75370
+1	queries	T	Window functions	Moving average	SQLite	1354.87460
+1	queries	T	Text	LIKE '%99%'	DataArc	15.42660 15.33060 15.33010 15.29910 15.32110 15.03020 15.47230 15.55090 15.04950 16.04590 18.76370 19.49780 17.32990 17.55530 15.94480
+1	queries	T	Text	LIKE '%99%'	SQLite	184.86320 185.87870 188.39300 188.95680 187.20880 187.77600
+1	queries	T	Text	LIKE 'tag12%'	DataArc	10.58530 10.49530 11.42690 10.81750 11.07370 10.80860 10.53870 10.91070 11.09040 10.46100 10.58340 10.50060 10.49970 10.59140 10.82530
+1	queries	T	Text	LIKE 'tag12%'	SQLite	165.73980 166.95180 165.91900 166.43590 165.86930 169.04160 168.83910
+1	queries	T	Text	Text functions	DataArc	317.88820 317.44910 348.42760 443.77700
+1	queries	T	Text	Text functions	SQLite	545.25470 547.26510
+1	queries	T	Small lookups	One row by primary key	DataArc	0.01505
+1	queries	T	Small lookups	One row by primary key	SQLite	0.00513
+1	queries	T	Small lookups	One row by primary key	DataArc	0.01494
+1	queries	T	Small lookups	One row by primary key	SQLite	0.00512
+1	queries	T	Small lookups	One row by primary key	DataArc	0.01498
+1	queries	T	Small lookups	One row by primary key	SQLite	0.00511
+1	queries	T	Small lookups	20 rows by index	DataArc	0.02893
+1	queries	T	Small lookups	20 rows by index	SQLite	0.02128
+1	queries	T	Small lookups	20 rows by index	DataArc	0.02623
+1	queries	T	Small lookups	20 rows by index	SQLite	0.02154
+1	queries	T	Small lookups	20 rows by index	DataArc	0.02502
+1	queries	T	Small lookups	20 rows by index	SQLite	0.02131
+1	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.12012
+1	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03120
+1	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.12043
+1	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03158
+1	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.12254
+1	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03147
+1	queries	T	Small lookups	1,000 rows by key range	DataArc	0.06792
+1	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08478
+1	queries	T	Small lookups	1,000 rows by key range	DataArc	0.04932
+1	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08311
+1	queries	T	Small lookups	1,000 rows by key range	DataArc	0.04875
+1	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08247
+1	queries	T	Loading and changing	Insert a tenth, foreign key	SQLite	145.83240
+1	queries	T	Loading and changing	Insert a tenth, foreign key	DataArc	203.91310
+1	queries	T	Loading and changing	Copy the table	SQLite	1320.65750
+1	queries	T	Loading and changing	Copy the table	DataArc	1217.05310
+1	queries	T	Loading and changing	Update a tenth of the rows	SQLite	850.13740
+1	queries	T	Loading and changing	Update a tenth of the rows	DataArc	1323.52340
+1	queries	T	Loading and changing	Update an indexed column	SQLite	1560.29250
+1	queries	T	Loading and changing	Update an indexed column	DataArc	1168.88550
+1	queries	T	Loading and changing	Delete a tenth of the rows	SQLite	1408.04710
+1	queries	T	Loading and changing	Delete a tenth of the rows	DataArc	334.54290
+1	queries	T	Loading and changing	Add a column	SQLite	2.14220
+1	queries	T	Loading and changing	Add a column	DataArc	1601.36300
+1	queries	T	Loading and changing	Drop a column	SQLite	1226.57720
+1	queries	T	Loading and changing	Drop a column	DataArc	1548.26040
+1	tpch	V	SQLite 3.50.4
+1	tpch	V	TPC-H rows 4333909
+1	tpch	T	Setup	Load all eight tables	DataArc	45415.36650
+1	tpch	T	Setup	Load all eight tables	SQLite	12617.16720
+1	tpch	T	Setup	Create seven indexes	SQLite	13143.02360
+1	tpch	T	Setup	Create seven indexes	DataArc	4230.66960
+1	tpch	S	tpch	DataArc	925597696
+1	tpch	S	tpch	SQLite	623792128
+1	tpch	T	TPC-H	Q1	DataArc	55.47700 55.01750 54.25050 54.61970 54.40240 56.05880 55.91220 55.48070 62.80890 54.45980 54.00530 54.29040 54.79170 54.32940 54.13260
+1	tpch	T	TPC-H	Q1	SQLite	5607.36300
+1	tpch	T	TPC-H	Q2	DataArc	38.38540 23.69750 23.60780 23.49780 23.32720 23.07990 22.23050 23.05450 22.77380 22.40080 23.44140 22.45630 22.71110 22.97600 22.19510
+1	tpch	T	TPC-H	Q2	SQLite	13.52050 12.35280 12.21820 12.19640 12.15920 12.29320 12.34800 13.64600 12.50060 12.35780 12.24620 12.36330 12.42770 12.26170 11.84810
+1	tpch	T	TPC-H	Q3	DataArc	43.99560 40.35440 40.68440 40.77600 40.75160 43.37550 41.29130 40.74480 41.50060 40.87890 41.18510 41.56540 41.84430 40.80640 41.12720
+1	tpch	T	TPC-H	Q3	SQLite	496.24130 510.92560
+1	tpch	T	TPC-H	Q4	DataArc	87.76340 87.07590 86.56100 88.23680 86.71110 86.49740 87.05410 87.03420 87.28520 90.66300 88.87230 87.49470
+1	tpch	T	TPC-H	Q4	SQLite	85.88180 83.94260 85.67530 85.47330 83.73840 83.42780 83.96950 84.74510 80.91070 80.09250 79.77720 79.77160 79.98120
+1	tpch	T	TPC-H	Q5	DataArc	46.55520 46.49610 46.73220 46.77930 46.84800 46.76190 47.61410 46.05530 46.91300 46.56010 46.58070 46.60820 47.45780 47.00370 47.00220
+1	tpch	T	TPC-H	Q5	SQLite	238.04790 260.09240 264.91280 240.36140
+1	tpch	T	TPC-H	Q6	DataArc	23.25550 23.36110 23.46970 23.59180 23.52990 23.38300 23.48930 24.39160 23.32780 23.20300 23.69290 23.57940 23.67980 23.34320 23.98440
+1	tpch	T	TPC-H	Q6	SQLite	355.82340 353.57600 371.06200
+1	tpch	T	TPC-H	Q7	DataArc	46.24960 49.05170 46.83290 46.18360 47.04240 46.99310 47.25060 47.17920 47.73320 47.83950 47.46140 47.53650 47.84800 47.89930 48.27220
+1	tpch	T	TPC-H	Q7	SQLite	2311.56970
+1	tpch	T	TPC-H	Q8	DataArc	22.69170 13.51760 13.27170 13.12920 12.45300 12.52800 12.67890 12.62140 12.72350 12.49270 12.54090 12.35130 13.07440 12.42780 12.47630
+1	tpch	T	TPC-H	Q8	SQLite	540.44120 542.22690
+1	tpch	T	TPC-H	Q9	DataArc	1051.86550
+1	tpch	T	TPC-H	Q9	SQLite	2284.02450
+1	tpch	T	TPC-H	Q10	DataArc	66.45620 62.67090 62.44510 62.84800 61.77480 63.48590 62.48960 62.94970 62.22160 62.94230 62.18010 62.31000 62.31000 62.47260 62.81820
+1	tpch	T	TPC-H	Q10	SQLite	193.58580 196.70590 191.87000 192.67670 191.33360 193.09120
+1	tpch	T	TPC-H	Q11	DataArc	9.25660 8.59750 7.06670 8.33940 7.06180 8.33860 7.49860 8.40090 7.15270 7.47660 7.85890 7.55340 7.86090 7.04430 8.57380
+1	tpch	T	TPC-H	Q11	SQLite	98.67230 98.99210 98.41930 98.45380 96.56850 96.90480 96.11290 95.54110 95.92380 95.74230 96.05880
+1	tpch	T	TPC-H	Q12	DataArc	28.29620 28.07130 28.95450 28.35280 28.31640 28.30050 28.68100 29.49160 28.01660 28.41030 27.83990 28.04100 27.77730 28.87970 28.73140
+1	tpch	T	TPC-H	Q12	SQLite	809.34810 828.38070
+1	tpch	T	TPC-H	Q13	DataArc	103.10140 101.73720 100.41440 99.97480 100.14160 101.54680 100.58050 102.00680 102.21120 101.50080
+1	tpch	T	TPC-H	Q13	SQLite	748.62230 733.31360
+1	tpch	T	TPC-H	Q14	DataArc	30.74790 30.99790 31.58150 32.17000 35.35690 36.54270 32.95250 33.42280 31.52630 31.83540 31.18240 31.39430 31.24750 31.54260 31.60270
+1	tpch	T	TPC-H	Q14	SQLite	63.11610 53.31650 56.49680 56.00620 55.83990 55.44160 53.35040 52.72490 53.06920 52.85710 53.10280 53.73710 52.83500 53.28330 52.95900
+1	tpch	T	TPC-H	Q15	DataArc	53.27970 53.54570 53.97850 53.67550 53.39600 53.38650 54.13540 53.03660 53.49570 54.02670 53.58640 53.62880 53.85970 53.91800 53.94100
+1	tpch	T	TPC-H	Q15	SQLite	154.50280 144.70330 143.31250 144.95380 145.88390 155.74720 156.16050
+1	tpch	T	TPC-H	Q16	DataArc	30.37340 30.06250 30.58300 30.58670 30.80020 30.04750 30.90770 29.93480 30.01350 30.30240 30.91900 30.34290 29.39970 29.74770 29.77360
+1	tpch	T	TPC-H	Q16	SQLite	105.75110 105.39600 105.07830 106.08620 106.98020 107.98170 105.05400 103.82340 101.79340 101.09000
+1	tpch	T	TPC-H	Q17	DataArc	2.85280 2.25290 2.19680 2.43860 2.35810 2.35020 2.22950 2.62630 2.22310 2.25360 2.19920 2.23680 2.29690 2.15470 2.29730
+1	tpch	T	TPC-H	Q17	SQLite	45.28900 52.76820 45.30670 44.82230 44.50510 45.24320 44.60540 45.20260 44.72040 44.74370 44.65200 44.69440 44.61640 44.78080 45.09260
+1	tpch	T	TPC-H	Q18	DataArc	126.64310 126.17520 125.10980 122.31640 124.33390 124.60600 125.61950 124.34820 129.69070
+1	tpch	T	TPC-H	Q18	SQLite	535.98370 536.36000
+1	tpch	T	TPC-H	Q19	DataArc	47.30750 46.37630 45.69980 45.97020 45.58390 45.82890 45.56580 45.15790 45.23060 45.60990 45.16080 49.38380 58.08600 50.27720 47.37450
+1	tpch	T	TPC-H	Q19	SQLite	2966.42290
+1	tpch	T	TPC-H	Q20	DataArc	252.01910 252.38650 253.50770 259.23200
+1	tpch	T	TPC-H	Q20	SQLite	163.40660 156.62880 154.21650 155.51720 155.75600 156.44750 161.74290
+1	tpch	T	TPC-H	Q21	DataArc	5499.67130
+1	tpch	T	TPC-H	Q21	SQLite	262.48070 269.52610 272.10360 269.62000
+1	tpch	T	TPC-H	Q22	DataArc	26.14760 26.87410 25.01400 25.95700 25.89880 26.87290 26.95650 28.59530 25.81110 27.11410 25.00200 26.16820 25.89890 25.98480 24.95690
+1	tpch	T	TPC-H	Q22	SQLite	38.23760 37.59210 37.69730 37.72060 37.35240 37.78530 37.64790 37.13970 37.41340 37.21100 37.32710 37.35830 37.50790 37.30030 37.30090
+1	queries-1	T	Loading and changing	Load 100,000 rows	DataArc	410.41140
+1	queries-1	T	Loading and changing	Load 2 million rows	DataArc	9899.41590
+1	queries-1	T	Loading and changing	Create an index on numbers	DataArc	859.92660
+1	queries-1	T	Loading and changing	Create an index on text	DataArc	898.49400
+1	queries-1	S	sales	DataArc	221962240
+1	queries-1	T	Scans	Count all rows	DataArc	1.80070 1.66890 1.67930 2.00640 1.91400 1.64850 1.54460 1.54060 1.53970 1.51570 1.54080 1.51970 1.67160 1.63990 1.55500
+1	queries-1	T	Scans	Count with a filter	DataArc	14.51910 14.46580 14.58650 14.62760 14.54770 14.64990 14.47480 14.66300 15.01880 14.62150 15.01510 14.68380 14.58950 14.62050 14.69870
+1	queries-1	T	Scans	Sum of a product	DataArc	20.86430 20.78980 20.83480 20.62980 20.69150 21.05590 21.10700 20.83440 21.91900 20.86110 20.86750 20.92470 20.96200 21.32160 21.59750
+1	queries-1	T	Scans	Six aggregates	DataArc	30.36290 30.46710 31.11560 31.15530 30.84850 30.68730 29.73590 30.11950 29.62340 29.44200 29.44240 29.41870 30.01440 30.50050 29.77140
+1	queries-1	T	Scans	Conditional sums	DataArc	70.71120 71.38570 72.02230 70.60700 71.41380 71.42620 70.71620 70.74170 70.65560 70.88840 72.32940 72.72030 72.01080 71.73230 71.19400
+1	queries-1	T	Scans	Read every row out	DataArc	492.73250 508.29540
+1	queries-1	T	Grouping	Group by 10 groups	DataArc	60.42040 57.20570 56.87080 56.68590 56.64360 55.76180 56.73520 56.43120 56.85750 56.89190 56.18990 56.37520 58.50840 57.36950 56.28860
+1	queries-1	T	Grouping	Group by two columns	DataArc	58.39900 57.61450 58.15450 59.13930 59.36180 59.71730 59.05430 58.48400 57.36980 58.30490 57.75750 57.65750 57.72620 58.04500 58.32940
+1	queries-1	T	Grouping	Group by many groups	DataArc	118.97280 118.92120 113.28690 117.63530 119.79500 131.15240 121.23610 120.96890 120.37990
+1	queries-1	T	Grouping	Group by a text column	DataArc	104.30850 104.56320 104.72900 104.83480 105.69280 105.65300 106.20300 107.63780 105.12220 105.33090
+1	queries-1	T	Grouping	HAVING	DataArc	89.42470 89.18600 86.78730 88.65050 88.45740 88.60630 88.34460 89.37950 89.47880 102.39060 98.32800 92.14210
+1	queries-1	T	Grouping	Count distinct numbers	DataArc	353.07600 356.60710 383.81790
+1	queries-1	T	Grouping	Count distinct texts	DataArc	136.61480 133.62170 134.66000 133.73840 134.57300 133.36320 134.83590 135.96620
+1	queries-1	T	Joins	Join and group	DataArc	175.18580 161.76990 161.11840 160.17730 161.01710 159.35840 160.05180
+1	queries-1	T	Joins	Join three tables	DataArc	304.35990 301.67930 292.85610 289.67560
+1	queries-1	T	Joins	Join with a narrow filter	DataArc	4.90500 3.17180 2.63900 2.59840 2.57790 2.49800 2.70860 3.24160 2.78430 2.60710 2.52260 2.44580 2.77780 3.41070 2.77150
+1	queries-1	T	Joins	Left join	DataArc	21.11490 20.17090 20.42330 20.70540 20.13790 19.95450 19.82580 20.75360 20.99890 19.45580 19.56230 19.40390 19.51520 19.33060 19.56120
+1	queries-1	T	Joins	Join the table to itself	DataArc	285.59360 287.83040 289.85360 300.32460
+1	queries-1	T	Subqueries and sets	NOT EXISTS	DataArc	28.08270 23.37590 22.09720 22.49680 22.72320 22.88120 22.59070 22.59530 22.85400 23.06300 22.43240 22.19630 22.59270 22.12000 22.95510
+1	queries-1	T	Subqueries and sets	IN with a subquery	DataArc	48.82590 49.48460 48.64120 48.97560 48.88470 49.62000 49.06150 48.89180 49.24640 49.30820 49.84750 48.92620 49.03990 50.09870 48.91740
+1	queries-1	T	Subqueries and sets	Correlated subquery	DataArc	483.16790 483.43960 474.53530
+1	queries-1	T	Subqueries and sets	WITH used twice	DataArc	81.29890 82.12320 81.65980 81.35630 80.57680 81.81100 81.86070 80.50550 81.48590 82.68540 83.19860 83.59400 81.46750
+1	queries-1	T	Subqueries and sets	UNION	DataArc	39.11860 38.34990 38.81330 37.58030 38.82530 37.81970 37.22590 38.25650 37.76000 39.27410 39.24890 37.58280 38.38090 37.18970 37.20180
+1	queries-1	T	Subqueries and sets	EXCEPT	DataArc	174.67540 176.86470 197.80220 177.99540 183.99190 176.49920
+1	queries-1	T	Sorting	Sort and keep 100	DataArc	159.87290 160.18920 158.21470 170.64360 166.03030 159.33140 159.26560
+1	queries-1	T	Sorting	Sort all rows	DataArc	398.50500 405.81280 391.77440
+1	queries-1	T	Sorting	Sort all rows by text	DataArc	982.41080 1001.04550
+1	queries-1	T	Window functions	Running total	DataArc	556.93980 530.18450
+1	queries-1	T	Window functions	Top 3 per customer	DataArc	559.03400 541.99240
+1	queries-1	T	Window functions	Difference to the row before	DataArc	477.44260 459.58330 487.07980
+1	queries-1	T	Window functions	Moving average	DataArc	264.22360 259.43780 282.07090 275.22770
+1	queries-1	T	Text	LIKE '%99%'	DataArc	82.73430 86.66080 80.20960 79.56000 79.82620 79.35290 87.39860 80.59270 86.27550 81.91690 79.30170 80.82400 81.01360
+1	queries-1	T	Text	LIKE 'tag12%'	DataArc	51.53160 50.90660 51.03110 50.31830 49.36900 49.46880 49.45690 49.71160 49.46840 49.90930 50.06880 49.64600 49.82020 49.64110 49.66350
+1	queries-1	T	Text	Text functions	DataArc	2033.41630
+1	queries-1	T	Small lookups	One row by primary key	DataArc	0.01369
+1	queries-1	T	Small lookups	One row by primary key	DataArc	0.01374
+1	queries-1	T	Small lookups	One row by primary key	DataArc	0.01377
+1	queries-1	T	Small lookups	20 rows by index	DataArc	0.02814
+1	queries-1	T	Small lookups	20 rows by index	DataArc	0.02425
+1	queries-1	T	Small lookups	20 rows by index	DataArc	0.02278
+1	queries-1	T	Small lookups	Join 20 rows to two tables	DataArc	0.11589
+1	queries-1	T	Small lookups	Join 20 rows to two tables	DataArc	0.11639
+1	queries-1	T	Small lookups	Join 20 rows to two tables	DataArc	0.11870
+1	queries-1	T	Small lookups	1,000 rows by key range	DataArc	0.07353
+1	queries-1	T	Small lookups	1,000 rows by key range	DataArc	0.05033
+1	queries-1	T	Small lookups	1,000 rows by key range	DataArc	0.05049
+1	queries-1	T	Loading and changing	Insert a tenth, foreign key	DataArc	325.85080
+1	queries-1	T	Loading and changing	Copy the table	DataArc	1466.12490
+1	queries-1	T	Loading and changing	Update a tenth of the rows	DataArc	1598.45220
+1	queries-1	T	Loading and changing	Update an indexed column	DataArc	1486.45350
+1	queries-1	T	Loading and changing	Delete a tenth of the rows	DataArc	125.48580
+1	queries-1	T	Loading and changing	Add a column	DataArc	1822.16860
+1	queries-1	T	Loading and changing	Drop a column	DataArc	1703.96390
+1	scale-10000	V	SQLite 3.50.4
+1	scale-10000	T	Loading and changing	Create an index on numbers	SQLite	8.33560
+1	scale-10000	T	Loading and changing	Create an index on numbers	DataArc	5.36730
+1	scale-10000	S	sales	DataArc	1318912
+1	scale-10000	S	sales	SQLite	520192
+1	scale-10000	T	Scans	Count with a filter	DataArc	0.10880 0.07210 0.06840 0.06770 0.13850 0.07410 0.06890 0.06710 0.06700 0.06640 0.06680 0.06640 0.06620 0.06630 0.06630
+1	scale-10000	T	Scans	Count with a filter	SQLite	0.81100 0.66800 0.65520 0.65940 0.65410 0.75210 0.74920 0.74840 0.73690 0.73830 0.74280 0.73800 0.74200 0.73910 0.73940
+1	scale-10000	T	Grouping	Group by 10 groups	DataArc	0.29280 0.26490 0.22440 0.22800 0.22810 0.22920 0.21940 0.22500 0.22280 0.22500 0.22400 0.22870 0.21900 0.21940 0.21930
+1	scale-10000	T	Grouping	Group by 10 groups	SQLite	4.57050 4.56540 4.49100 4.45080 4.67840 4.50920 4.49760 4.70080 4.49490 4.52150 4.53360 4.65220 4.54440 4.63620 4.66770
+1	scale-10000	T	Joins	Join and group	DataArc	1.55970 1.21530 1.13950 1.10210 1.11900 1.15040 1.11490 1.08260 1.05100 1.10720 1.04640 1.16750 1.10950 1.05870 1.11800
+1	scale-10000	T	Joins	Join and group	SQLite	6.63750 6.58240 6.77580 6.44670 6.56910 6.47150 6.58010 6.48690 6.41750 6.44500 6.52740 6.46550 6.45750 6.44050 6.46070
+1	scale-10000	T	Subqueries and sets	Correlated subquery	DataArc	1.51320 1.09760 1.02400 1.15030 1.14540 1.02480 1.02770 1.02910 1.28140 1.04820 1.04120 1.05180 1.15780 1.02300 1.08110
+1	scale-10000	T	Subqueries and sets	Correlated subquery	SQLite	59.37120 58.97650 58.82060 59.22730 59.20510 59.04940 58.84310 59.48230 59.26020 59.90720 59.61670 59.83880 59.03250 58.85010 58.80770
+1	scale-10000	T	Sorting	Sort all rows	DataArc	2.55470 2.65080 2.40620 2.25260 2.52740 2.26830 2.45110 2.30340 2.39180 2.46170 2.25000 2.39260 2.33820 2.35560 2.25510
+1	scale-10000	T	Sorting	Sort all rows	SQLite	7.31710 7.23870 7.04570 7.23080 7.11050 7.27450 7.08330 7.33750 7.19630 7.67600 7.28690 7.24250 7.08720 7.48270 7.07390
+1	scale-10000	T	Window functions	Running total	DataArc	2.30100 2.12250 2.09800 2.23100 2.04080 2.17340 2.09700 2.05340 2.17670 2.26940 2.18280 2.06400 2.13280 2.08190 2.10070
+1	scale-10000	T	Window functions	Running total	SQLite	15.98880 15.88950 15.80650 15.85500 15.98250 15.86250 15.90750 15.75350 15.82540 15.92770 15.96390 15.89740 15.94990 15.81620 15.81070
+1	scale-10000	T	Small lookups	One row by primary key	DataArc	0.01291
+1	scale-10000	T	Small lookups	One row by primary key	SQLite	0.00444
+1	scale-10000	T	Small lookups	One row by primary key	DataArc	0.01315
+1	scale-10000	T	Small lookups	One row by primary key	SQLite	0.00446
+1	scale-10000	T	Small lookups	One row by primary key	DataArc	0.01277
+1	scale-10000	T	Small lookups	One row by primary key	SQLite	0.00445
+1	scale-10000	T	Small lookups	20 rows by index	DataArc	0.01828
+1	scale-10000	T	Small lookups	20 rows by index	SQLite	0.01050
+1	scale-10000	T	Small lookups	20 rows by index	DataArc	0.01809
+1	scale-10000	T	Small lookups	20 rows by index	SQLite	0.01054
+1	scale-10000	T	Small lookups	20 rows by index	DataArc	0.01811
+1	scale-10000	T	Small lookups	20 rows by index	SQLite	0.01057
+1	scale-100000	V	SQLite 3.50.4
+1	scale-100000	T	Loading and changing	Create an index on numbers	SQLite	81.28430
+1	scale-100000	T	Loading and changing	Create an index on numbers	DataArc	62.17040
+1	scale-100000	S	sales	DataArc	11288576
+1	scale-100000	S	sales	SQLite	4759552
+1	scale-100000	T	Scans	Count with a filter	DataArc	0.73320 0.65150 0.59670 0.59020 0.65770 0.61090 0.68100 0.60190 0.57080 0.60040 0.55660 0.77460 0.72680 0.65100 0.69220
+1	scale-100000	T	Scans	Count with a filter	SQLite	7.54420 7.46830 6.92470 7.38620 7.43270 7.37090 7.34590 6.91040 7.35750 7.41690 7.36160 7.34760 6.88310 7.33690 7.41480
+1	scale-100000	T	Grouping	Group by 10 groups	DataArc	1.29750 1.25240 1.09630 1.10660 1.20820 1.11350 1.32450 1.15680 1.11150 1.16800 1.06510 1.03310 1.06220 1.12730 1.11710
+1	scale-100000	T	Grouping	Group by 10 groups	SQLite	52.47760 52.17590 52.80780 54.18380 60.01590 54.43620 55.84130 52.06620 52.91310 53.48160 53.98170 52.20400 53.04620 53.54130 53.17600
+1	scale-100000	T	Joins	Join and group	DataArc	4.89470 2.58130 2.24730 2.37350 2.19240 2.63540 2.47290 2.74590 2.26810 2.28330 2.62830 2.28970 2.43440 2.44190 2.47450
+1	scale-100000	T	Joins	Join and group	SQLite	84.59110 84.71950 84.43540 85.06940 84.55570 84.76150 85.33650 84.61290 84.51030 85.79530 84.85020 83.73710
+1	scale-100000	T	Subqueries and sets	Correlated subquery	DataArc	6.02630 5.84250 5.90530 5.54420 6.01420 5.52510 5.95410 6.01870 5.49630 5.75470 5.85190 5.72920 5.53370 5.69770 5.53680
+1	scale-100000	T	Subqueries and sets	Correlated subquery	SQLite	821.46280 821.09170
+1	scale-100000	T	Sorting	Sort all rows	DataArc	17.83100 15.97770 16.62280 14.90400 14.98730 15.20620 15.43390 15.33420 15.17230 14.90540 14.83980 14.93290 13.60700 13.91320 14.13330
+1	scale-100000	T	Sorting	Sort all rows	SQLite	78.34330 79.45520 81.39500 79.97830 85.79140 78.48490 76.60320 74.95360 75.88060 77.81400 76.14880 75.90920 75.76590
+1	scale-100000	T	Window functions	Running total	DataArc	16.84490 18.04170 15.71410 15.90110 15.64090 14.93540 17.41370 15.26930 16.07170 15.22310 14.76590 17.62940 15.67130 14.51080 15.91150
+1	scale-100000	T	Window functions	Running total	SQLite	177.50750 179.25610 174.00950 173.00860 173.41600 173.49410
+1	scale-100000	T	Small lookups	One row by primary key	DataArc	0.01318
+1	scale-100000	T	Small lookups	One row by primary key	SQLite	0.00477
+1	scale-100000	T	Small lookups	One row by primary key	DataArc	0.01326
+1	scale-100000	T	Small lookups	One row by primary key	SQLite	0.00462
+1	scale-100000	T	Small lookups	One row by primary key	DataArc	0.01303
+1	scale-100000	T	Small lookups	One row by primary key	SQLite	0.00463
+1	scale-100000	T	Small lookups	20 rows by index	DataArc	0.02091
+1	scale-100000	T	Small lookups	20 rows by index	SQLite	0.01288
+1	scale-100000	T	Small lookups	20 rows by index	DataArc	0.02028
+1	scale-100000	T	Small lookups	20 rows by index	SQLite	0.01283
+1	scale-100000	T	Small lookups	20 rows by index	DataArc	0.02051
+1	scale-100000	T	Small lookups	20 rows by index	SQLite	0.01367
+1	scale-1000000	V	SQLite 3.50.4
+1	scale-1000000	T	Loading and changing	Create an index on numbers	SQLite	844.31890
+1	scale-1000000	T	Loading and changing	Create an index on numbers	DataArc	354.49170
+1	scale-1000000	S	sales	DataArc	111075328
+1	scale-1000000	S	sales	SQLite	48271360
+1	scale-1000000	T	Scans	Count with a filter	DataArc	4.18400 4.20860 4.09350 4.16870 4.07290 4.02700 4.12250 4.07270 4.20070 4.17960 4.01690 4.15530 4.02890 4.06370 3.99400
+1	scale-1000000	T	Scans	Count with a filter	SQLite	74.90930 74.51380 75.69770 74.77640 69.26850 74.58110 75.77640 77.20070 75.45770 68.98780 73.92370 74.10660 75.65610 74.73590
+1	scale-1000000	T	Grouping	Group by 10 groups	DataArc	5.40060 5.39210 5.49530 5.16500 5.41020 5.43330 5.72330 5.27200 5.42740 5.19000 5.65180 5.50510 5.18990 5.39590 5.30580
+1	scale-1000000	T	Grouping	Group by 10 groups	SQLite	674.91370 670.39470
+1	scale-1000000	T	Joins	Join and group	DataArc	21.15690 16.21230 15.82090 15.18200 15.59870 15.00100 15.08760 15.21960 15.31780 15.21240 15.24220 15.68300 18.55470 18.64690 18.43720
+1	scale-1000000	T	Joins	Join and group	SQLite	1188.32150
+1	scale-1000000	T	Subqueries and sets	Correlated subquery	DataArc	69.41590 70.68740 74.70010 70.60230 69.12210 68.66170 69.88610 69.70850 69.95320 71.02550 68.41480 68.31030 69.68330 70.18420 70.01330
+1	scale-1000000	T	Subqueries and sets	Correlated subquery	SQLite	14705.98250
+1	scale-1000000	T	Sorting	Sort all rows	DataArc	129.62200 124.38100 123.81590 122.83300 124.52340 124.20380 123.25310 123.61380
+1	scale-1000000	T	Sorting	Sort all rows	SQLite	1083.45040
+1	scale-1000000	T	Window functions	Running total	DataArc	193.53100 191.60310 192.43470 188.54690 191.57780 219.02520
+1	scale-1000000	T	Window functions	Running total	SQLite	2007.49560
+1	scale-1000000	T	Small lookups	One row by primary key	DataArc	0.01363
+1	scale-1000000	T	Small lookups	One row by primary key	SQLite	0.00490
+1	scale-1000000	T	Small lookups	One row by primary key	DataArc	0.01366
+1	scale-1000000	T	Small lookups	One row by primary key	SQLite	0.00499
+1	scale-1000000	T	Small lookups	One row by primary key	DataArc	0.01391
+1	scale-1000000	T	Small lookups	One row by primary key	SQLite	0.00490
+1	scale-1000000	T	Small lookups	20 rows by index	DataArc	0.02899
+1	scale-1000000	T	Small lookups	20 rows by index	SQLite	0.01942
+1	scale-1000000	T	Small lookups	20 rows by index	DataArc	0.02330
+1	scale-1000000	T	Small lookups	20 rows by index	SQLite	0.01930
+1	scale-1000000	T	Small lookups	20 rows by index	DataArc	0.02267
+1	scale-1000000	T	Small lookups	20 rows by index	SQLite	0.02067
+1	scale-10000000	V	SQLite 3.50.4
+1	scale-10000000	T	Loading and changing	Create an index on numbers	SQLite	13709.33030
+1	scale-10000000	T	Loading and changing	Create an index on numbers	DataArc	4048.85010
+1	scale-10000000	S	sales	DataArc	1109319680
+1	scale-10000000	S	sales	SQLite	504827904
+1	scale-10000000	T	Scans	Count with a filter	DataArc	37.38480 37.03240 36.15080 36.26800 36.48770 36.35900 36.33250 36.34580 36.23940 36.49360 36.36380 36.80220 36.43460 36.57500 36.24110
+1	scale-10000000	T	Scans	Count with a filter	SQLite	759.22130 757.73600
+1	scale-10000000	T	Grouping	Group by 10 groups	DataArc	59.09570 60.02130 58.59990 59.23040 68.39170 59.48340 59.71300 60.38880 59.42890 60.29580 59.99720 59.78700 62.91570 58.41770 60.03300
+1	scale-10000000	T	Grouping	Group by 10 groups	SQLite	8720.16130
+1	scale-10000000	T	Joins	Join and group	DataArc	491.85410 489.93660 495.24760
+1	scale-10000000	T	Joins	Join and group	SQLite	15447.96420
+1	scale-10000000	T	Subqueries and sets	Correlated subquery	DataArc	1632.72670
+1	scale-10000000	L	Subqueries and sets	Correlated subquery	SQLite	150
+1	scale-10000000	T	Sorting	Sort all rows	DataArc	1574.74960
+1	scale-10000000	T	Sorting	Sort all rows	SQLite	16372.46090
+1	scale-10000000	T	Window functions	Running total	DataArc	2373.12240
+1	scale-10000000	T	Window functions	Running total	SQLite	23112.75450
+1	scale-10000000	T	Small lookups	One row by primary key	DataArc	0.01420
+1	scale-10000000	T	Small lookups	One row by primary key	SQLite	0.00533
+1	scale-10000000	T	Small lookups	One row by primary key	DataArc	0.01399
+1	scale-10000000	T	Small lookups	One row by primary key	SQLite	0.00519
+1	scale-10000000	T	Small lookups	One row by primary key	DataArc	0.01397
+1	scale-10000000	T	Small lookups	One row by primary key	SQLite	0.00515
+1	scale-10000000	T	Small lookups	20 rows by index	DataArc	0.03011
+1	scale-10000000	T	Small lookups	20 rows by index	SQLite	0.02526
+1	scale-10000000	T	Small lookups	20 rows by index	DataArc	0.03020
+1	scale-10000000	T	Small lookups	20 rows by index	SQLite	0.02459
+1	scale-10000000	T	Small lookups	20 rows by index	DataArc	0.02808
+1	scale-10000000	T	Small lookups	20 rows by index	SQLite	0.02508
+2	clients	V	SQLite 3.50.4
+2	clients	C	read	1	DataArc	74148.5	13.2	20.8	384.6
+2	clients	C	read	1	SQLite	197456.5	5.0	5.9	166.6
+2	clients	C	read	2	DataArc	140375.5	13.9	29.9	2251.9
+2	clients	C	read	2	SQLite	326286.5	6.0	10.1	161.2
+2	clients	C	read	4	DataArc	275608.5	14.2	20.3	349.1
+2	clients	C	read	4	SQLite	605542.5	6.5	8.4	375.1
+2	clients	C	read	8	DataArc	362857.0	15.8	26.8	35117.4
+2	clients	C	read	8	SQLite	821726.0	6.8	15.3	33774.0
+2	clients	C	read	16	DataArc	372531.0	15.3	26.5	102805.7
+2	clients	C	read	16	SQLite	864264.0	6.7	10.3	129967.4
+2	clients	C	read	32	DataArc	377728.0	15.1	27.0	284722.5
+2	clients	C	read	32	SQLite	903780.0	6.8	10.8	291811.0
+2	clients	C	insert	1	DataArc	1892.5	510.1	915.9	67581.7
+2	clients	C	insert	1	SQLite	2022.0	462.9	726.2	2835.5
+2	clients	C	insert	2	DataArc	2391.0	806.3	3734.6	17195.4
+2	clients	C	insert	2	SQLite	1949.0	500.3	817.5	2064852.1
+2	clients	C	insert	4	DataArc	2860.5	567.0	17171.1	53226.7
+2	clients	C	insert	4	SQLite	1945.5	493.1	862.1	2276626.5
+2	clients	C	insert	8	DataArc	2807.0	538.1	43435.6	136327.4
+2	clients	C	insert	8	SQLite	1993.0	463.7	810.9	2487109.6
+2	clients	C	insert	16	DataArc	2942.0	551.9	78429.5	219246.5
+2	clients	C	insert	16	SQLite	1850.5	553.6	1094.4	3364698.8
+2	clients	C	insert	32	DataArc	2886.5	552.3	140392.9	447694.4
+2	clients	C	insert	32	SQLite	1865.5	554.4	1222.3	5128036.7
+2	clients	C	update	1	DataArc	1977.0	475.3	739.8	3721.9
+2	clients	C	update	1	SQLite	1656.0	532.5	882.9	84357.5
+2	clients	C	update	2	DataArc	2085.0	930.3	1433.4	4094.3
+2	clients	C	update	2	SQLite	1671.5	556.2	1121.2	1202969.7
+2	clients	C	update	4	DataArc	3559.0	941.8	6018.5	15003.1
+2	clients	C	update	4	SQLite	1759.5	528.5	995.8	2175502.8
+2	clients	C	update	8	DataArc	4208.5	1249.1	12410.9	36377.5
+2	clients	C	update	8	SQLite	1809.5	516.0	935.0	2485848.9
+2	clients	C	update	16	DataArc	4498.5	2849.9	18246.4	35817.6
+2	clients	C	update	16	SQLite	1794.5	493.0	1657.1	3254404.5
+2	clients	C	update	32	DataArc	4194.5	5734.4	46682.8	86999.0
+2	clients	C	update	32	SQLite	1689.0	561.9	111633.2	3684834.9
+2	clients	C	transfer	1	DataArc	1872.5	514.1	787.0	4523.9
+2	clients	C	transfer	1	SQLite	1487.5	469.3	842.8	59780.6
+2	clients	C	transfer	2	DataArc	2033.0	932.1	1405.9	5935.1
+2	clients	C	transfer	2	SQLite	1447.0	521.5	1022.5	1628977.5
+2	clients	C	transfer	4	DataArc	3489.0	1133.2	1630.9	4187.5
+2	clients	C	transfer	4	SQLite	1641.5	515.1	8302.5	1621625.6
+2	clients	C	transfer	8	DataArc	5831.0	1264.5	3606.4	11071.4
+2	clients	C	transfer	8	SQLite	1623.0	527.2	15163.8	2497536.2
+2	clients	C	transfer	16	DataArc	6176.0	2195.0	9221.6	108290.0
+2	clients	C	transfer	16	SQLite	1591.5	535.0	78280.0	2933480.1
+2	clients	C	transfer	32	DataArc	6349.5	4715.7	18871.9	35529.1
+2	clients	C	transfer	32	SQLite	1586.5	525.1	764369.2	3205059.3
+2	clients	C	mixed	1	DataArc	15243.5	13.8	623.7	2080.5
+2	clients	C	mixed	1	SQLite	15521.5	5.4	591.0	81857.9
+2	clients	C	mixed	2	DataArc	19807.5	14.0	1070.1	1984.0
+2	clients	C	mixed	2	SQLite	15723.5	12.1	565.3	449954.5
+2	clients	C	mixed	4	DataArc	34336.0	14.6	1212.4	3011.1
+2	clients	C	mixed	4	SQLite	15871.0	12.2	596.0	970795.0
+2	clients	C	mixed	8	DataArc	53042.5	15.4	1898.1	31360.2
+2	clients	C	mixed	8	SQLite	15473.5	12.4	598.8	2061947.4
+2	clients	C	mixed	16	DataArc	64475.0	16.2	4169.2	16115.1
+2	clients	C	mixed	16	SQLite	14831.0	12.4	622.3	2280004.7
+2	clients	C	mixed	32	DataArc	64745.0	16.8	8994.7	28991.0
+2	clients	C	mixed	32	SQLite	15145.5	12.3	619.0	3260355.6
+2	queries	V	SQLite 3.50.4
+2	queries	T	Loading and changing	Load 100,000 rows	DataArc	399.36550
+2	queries	T	Loading and changing	Load 100,000 rows	SQLite	64.27110
+2	queries	T	Loading and changing	Load 2 million rows	DataArc	9674.66970
+2	queries	T	Loading and changing	Load 2 million rows	SQLite	2082.21210
+2	queries	T	Loading and changing	Create an index on numbers	DataArc	719.54550
+2	queries	T	Loading and changing	Create an index on numbers	SQLite	2079.11310
+2	queries	T	Loading and changing	Create an index on text	DataArc	766.65770
+2	queries	T	Loading and changing	Create an index on text	SQLite	2633.12770
+2	queries	S	sales	DataArc	221962240
+2	queries	S	sales	SQLite	129556480
+2	queries	T	Scans	Count all rows	DataArc	0.89200 0.80840 0.81800 0.74500 0.71070 0.81450 0.85600 0.86520 0.80630 0.79950 0.73660 0.83300 0.73160 0.70350 0.82420
+2	queries	T	Scans	Count all rows	SQLite	0.59340 0.52750 0.33420 0.26310 0.24370 0.23820 0.23480 0.23430 0.23520 0.23430 0.23420 0.23470 0.24150 0.23310 0.23200
+2	queries	T	Scans	Count with a filter	DataArc	7.86380 7.65350 7.64750 7.67900 7.71720 7.84520 7.74330 7.77450 7.69390 7.83180 7.58750 7.77270 7.46910 7.57090 7.54740
+2	queries	T	Scans	Count with a filter	SQLite	149.49560 154.32940 148.11990 147.36200 146.72830 146.75770 148.26850
+2	queries	T	Scans	Sum of a product	DataArc	8.08210 7.78850 7.89470 7.91140 7.99680 8.03620 8.10580 7.95200 8.23720 7.92300 8.19280 8.00580 7.96200 7.95790 8.24080
+2	queries	T	Scans	Sum of a product	SQLite	173.70770 171.85910 168.38180 171.86150 170.51010 168.32920
+2	queries	T	Scans	Six aggregates	DataArc	8.55730 8.20940 9.16960 8.31760 8.63330 8.53340 8.18830 8.46170 8.40100 8.41340 8.29260 8.31830 9.34330 8.56630 8.73860
+2	queries	T	Scans	Six aggregates	SQLite	332.10760 324.37610 329.09040 331.19200
+2	queries	T	Scans	Conditional sums	DataArc	15.46580 16.79490 15.86380 14.66920 14.97930 14.85820 14.43880 14.09630 13.90900 13.99710 13.94220 14.06160 14.10460 13.93140 13.90970
+2	queries	T	Scans	Conditional sums	SQLite	218.09350 234.52700 227.12710 233.19360 237.49540
+2	queries	T	Scans	Read every row out	DataArc	448.39580 437.86000 443.41060
+2	queries	T	Scans	Read every row out	SQLite	669.89940 667.60750
+2	queries	T	Grouping	Group by 10 groups	DataArc	10.88640 10.60350 10.50500 10.67030 10.28890 10.44650 10.36140 10.37640 11.31070 10.54630 10.41390 10.27720 10.42870 10.17160 10.22890
+2	queries	T	Grouping	Group by 10 groups	SQLite	1519.45200
+2	queries	T	Grouping	Group by two columns	DataArc	11.94140 12.06310 11.52930 11.77010 11.63210 11.84390 11.75530 11.66450 11.66170 11.39760 11.43870 11.84000 11.52450 11.45890 11.49270
+2	queries	T	Grouping	Group by two columns	SQLite	1679.87680
+2	queries	T	Grouping	Group by many groups	DataArc	94.42440 93.47040 96.30790 94.48840 92.12510 102.96560 94.07560 93.00230 92.58170 94.56080 92.59850
+2	queries	T	Grouping	Group by many groups	SQLite	1516.20880
+2	queries	T	Grouping	Group by a text column	DataArc	21.37600 20.88710 21.46410 21.67980 21.86630 21.51400 21.79670 20.99080 21.28900 21.23090 20.83050 21.77020 21.45750 22.06140 20.83110
+2	queries	T	Grouping	Group by a text column	SQLite	2173.59340
+2	queries	T	Grouping	HAVING	DataArc	75.12640 76.03250 73.53310 68.48300 68.98790 69.28960 70.62530 68.58060 70.34690 69.99030 69.07390 68.99960 69.89790 70.02870 70.38020
+2	queries	T	Grouping	HAVING	SQLite	111.70610 107.18930 108.16020 107.42770 105.27900 108.65830 106.54980 110.00030 110.29930 110.14040
+2	queries	T	Grouping	Count distinct numbers	DataArc	197.91810 198.65050 196.44550 201.23920 202.31060 200.93840
+2	queries	T	Grouping	Count distinct numbers	SQLite	29.58350 29.58130 29.59170 30.04280 29.74070 29.64470 29.73170 29.63840 29.76880 29.75390 29.59990 29.64500 29.80520 29.60130 29.36470
+2	queries	T	Grouping	Count distinct texts	DataArc	27.02250 27.53880 27.47800 26.83850 26.50270 26.68050 27.83090 33.40380 31.66390 28.98380 27.20180 27.08490 26.92060 28.01890 26.93540
+2	queries	T	Grouping	Count distinct texts	SQLite	764.71830 754.42770
+2	queries	T	Joins	Join and group	DataArc	36.79970 32.92590 34.66690 36.94160 32.32080 32.34190 34.10270 33.80590 31.37520 32.78280 33.55290 35.02000 31.71010 31.77110 32.58210
+2	queries	T	Joins	Join and group	SQLite	2564.05150
+2	queries	T	Joins	Join three tables	DataArc	59.36290 59.27430 58.24980 58.29540 60.10290 56.44880 55.17570 59.42730 59.16350 56.59680 54.98550 59.42430 59.54570 54.65860 55.49330
+2	queries	T	Joins	Join three tables	SQLite	4893.37240
+2	queries	T	Joins	Join with a narrow filter	DataArc	5.94330 1.28430 1.30470 1.27560 1.13760 1.37730 1.40650 1.21150 1.54080 1.31510 1.47110 1.25600 1.34510 1.08660 1.31070
+2	queries	T	Joins	Join with a narrow filter	SQLite	10.17640 8.66950 9.02960 8.79890 9.03030 8.81860 9.47080 9.07580 9.00780 8.93030 9.01570 9.02030 8.88430 9.19110 8.78280
+2	queries	T	Joins	Left join	DataArc	11.12000 11.17970 10.55990 10.61350 10.84360 10.38540 10.47280 10.73170 10.32610 10.62070 10.15260 10.28820 10.59460 10.59470 11.83190
+2	queries	T	Joins	Left join	SQLite	1472.29590
+2	queries	T	Joins	Join the table to itself	DataArc	117.00580 118.82850 114.46990 113.99190 122.31180 117.45190 119.91180 116.59220 114.59820
+2	queries	T	Joins	Join the table to itself	SQLite	302.00030 293.18430 291.85210 292.00660
+2	queries	T	Subqueries and sets	NOT EXISTS	DataArc	14.33100 14.19300 14.96600 14.25230 14.38590 14.52070 14.80980 14.31030 14.27250 14.26890 14.28290 14.18260 14.30940 14.35910 14.16680
+2	queries	T	Subqueries and sets	NOT EXISTS	SQLite	638.20630 652.50940
+2	queries	T	Subqueries and sets	IN with a subquery	DataArc	10.47850 10.44410 10.11730 10.18890 10.46520 10.58640 10.80890 10.69920 10.18970 9.93560 9.90120 10.04500 10.09920 9.93640 9.82160
+2	queries	T	Subqueries and sets	IN with a subquery	SQLite	154.05640 150.39510 147.07530 150.39530 150.86060 148.64880 152.13640
+2	queries	T	Subqueries and sets	Correlated subquery	DataArc	191.87200 189.53830 185.19780 186.35380 184.09860 183.36350
+2	queries	T	Subqueries and sets	Correlated subquery	SQLite	32141.35900
+2	queries	T	Subqueries and sets	WITH used twice	DataArc	19.13690 18.97360 24.64610 20.73800 19.37810 18.83480 18.28150 18.15800 18.36350 18.30030 18.66280 18.54120 18.37890 18.54770 19.00270
+2	queries	T	Subqueries and sets	WITH used twice	SQLite	1903.93750
+2	queries	T	Subqueries and sets	UNION	DataArc	28.82390 27.58690 28.59700 27.16170 27.86310 27.34520 27.26510 27.05080 27.37190 27.08630 26.87370 27.06800 27.30640 27.03990 27.00120
+2	queries	T	Subqueries and sets	UNION	SQLite	344.36170 348.50910 343.82390
+2	queries	T	Subqueries and sets	EXCEPT	DataArc	162.66800 160.83580 163.19560 169.60420 190.56050 189.70570
+2	queries	T	Subqueries and sets	EXCEPT	SQLite	610.12740 604.61630
+2	queries	T	Sorting	Sort and keep 100	DataArc	52.60460 49.14450 49.34080 48.27310 46.18600 47.33710 45.49220 52.34600 47.90680 44.55840 46.53420 44.98920 48.79860 46.05690 47.82560
+2	queries	T	Sorting	Sort and keep 100	SQLite	193.54640 176.80610 191.68220 182.24560 193.83690 179.63910
+2	queries	T	Sorting	Sort all rows	DataArc	261.19630 256.52320 253.10860 266.23310
+2	queries	T	Sorting	Sort all rows	SQLite	2505.16500
+2	queries	T	Sorting	Sort all rows by text	DataArc	570.28670 560.60910
+2	queries	T	Sorting	Sort all rows by text	SQLite	2378.98900
+2	queries	T	Window functions	Running total	DataArc	395.17040 386.03600 379.81270
+2	queries	T	Window functions	Running total	SQLite	4161.11790
+2	queries	T	Window functions	Top 3 per customer	DataArc	351.76610 362.16790 353.03600
+2	queries	T	Window functions	Top 3 per customer	SQLite	3620.81280
+2	queries	T	Window functions	Difference to the row before	DataArc	315.94470 318.03790 334.82360 316.55610
+2	queries	T	Window functions	Difference to the row before	SQLite	2663.87940
+2	queries	T	Window functions	Moving average	DataArc	229.74740 228.86440 229.82010 245.00410 229.71510
+2	queries	T	Window functions	Moving average	SQLite	1367.14440
+2	queries	T	Text	LIKE '%99%'	DataArc	15.16010 15.11120 15.47360 15.59280 15.14060 15.63220 15.29200 15.57360 15.06430 15.82180 14.87150 16.03410 15.28600 15.09680 14.94820
+2	queries	T	Text	LIKE '%99%'	SQLite	184.51640 182.95940 186.79940 183.57040 183.10150 183.22450
+2	queries	T	Text	LIKE 'tag12%'	DataArc	10.72950 10.69070 10.76810 10.53300 10.64820 10.45510 10.72560 10.50070 10.52170 10.56350 10.52050 10.15730 10.53760 10.57120 10.15150
+2	queries	T	Text	LIKE 'tag12%'	SQLite	166.75420 168.10030 167.35720 167.47020 169.53130 165.42900
+2	queries	T	Text	Text functions	DataArc	316.37420 315.54150 317.29540 315.61950
+2	queries	T	Text	Text functions	SQLite	552.68920 549.06540
+2	queries	T	Small lookups	One row by primary key	DataArc	0.01413
+2	queries	T	Small lookups	One row by primary key	SQLite	0.00496
+2	queries	T	Small lookups	One row by primary key	DataArc	0.01401
+2	queries	T	Small lookups	One row by primary key	SQLite	0.00496
+2	queries	T	Small lookups	One row by primary key	DataArc	0.01377
+2	queries	T	Small lookups	One row by primary key	SQLite	0.00503
+2	queries	T	Small lookups	20 rows by index	DataArc	0.02812
+2	queries	T	Small lookups	20 rows by index	SQLite	0.02094
+2	queries	T	Small lookups	20 rows by index	DataArc	0.02506
+2	queries	T	Small lookups	20 rows by index	SQLite	0.02076
+2	queries	T	Small lookups	20 rows by index	DataArc	0.02353
+2	queries	T	Small lookups	20 rows by index	SQLite	0.02079
+2	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11385
+2	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03041
+2	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11684
+2	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03032
+2	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11439
+2	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03039
+2	queries	T	Small lookups	1,000 rows by key range	DataArc	0.06662
+2	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08379
+2	queries	T	Small lookups	1,000 rows by key range	DataArc	0.04967
+2	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08441
+2	queries	T	Small lookups	1,000 rows by key range	DataArc	0.04960
+2	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08223
+2	queries	T	Loading and changing	Insert a tenth, foreign key	DataArc	203.80520
+2	queries	T	Loading and changing	Insert a tenth, foreign key	SQLite	143.68010
+2	queries	T	Loading and changing	Copy the table	DataArc	1255.67670
+2	queries	T	Loading and changing	Copy the table	SQLite	1387.53050
+2	queries	T	Loading and changing	Update a tenth of the rows	DataArc	1295.41950
+2	queries	T	Loading and changing	Update a tenth of the rows	SQLite	858.14630
+2	queries	T	Loading and changing	Update an indexed column	DataArc	1178.70690
+2	queries	T	Loading and changing	Update an indexed column	SQLite	1590.59210
+2	queries	T	Loading and changing	Delete a tenth of the rows	DataArc	351.69480
+2	queries	T	Loading and changing	Delete a tenth of the rows	SQLite	1357.25490
+2	queries	T	Loading and changing	Add a column	DataArc	1636.26080
+2	queries	T	Loading and changing	Add a column	SQLite	1.94720
+2	queries	T	Loading and changing	Drop a column	DataArc	1634.54950
+2	queries	T	Loading and changing	Drop a column	SQLite	1194.23710
+2	tpch	V	SQLite 3.50.4
+2	tpch	V	TPC-H rows 4333909
+2	tpch	T	Setup	Load all eight tables	DataArc	45001.08950
+2	tpch	T	Setup	Load all eight tables	SQLite	9788.75030
+2	tpch	T	Setup	Create seven indexes	DataArc	4306.19800
+2	tpch	T	Setup	Create seven indexes	SQLite	12968.75360
+2	tpch	S	tpch	DataArc	925597696
+2	tpch	S	tpch	SQLite	623792128
+2	tpch	T	TPC-H	Q1	DataArc	55.50030 54.03290 54.52490 54.57400 54.22430 54.73530 54.40110 54.13850 56.20480 54.50290 54.19670 54.16330 53.85970 54.29040 54.98360
+2	tpch	T	TPC-H	Q1	SQLite	5484.82470
+2	tpch	T	TPC-H	Q2	DataArc	35.36610 24.74130 22.31520 22.44230 22.27920 22.47480 22.45960 21.94680 23.44090 22.44940 21.80570 21.55650 22.65090 21.92220 22.19310
+2	tpch	T	TPC-H	Q2	SQLite	12.65540 12.39430 12.27140 12.31250 12.36320 12.25090 12.15650 12.14140 12.11820 11.86710 11.91210 12.04520 11.99470 11.85000 12.02130
+2	tpch	T	TPC-H	Q3	DataArc	43.80860 40.61810 41.23760 40.68280 47.61260 46.45970 44.20500 42.53700 40.75500 40.83930 40.81270 41.19850 40.85830 41.95460 40.74820
+2	tpch	T	TPC-H	Q3	SQLite	500.66210 493.06330 514.95000
+2	tpch	T	TPC-H	Q4	DataArc	89.63290 89.00510 88.95180 92.09900 89.79760 88.19720 87.77560 87.76740 88.19990 87.06580 87.70390 88.32950
+2	tpch	T	TPC-H	Q4	SQLite	82.58020 80.24750 79.29010 79.19570 80.52040 86.61370 84.25390 84.34650 86.27210 83.81240 84.06200 90.44450
+2	tpch	T	TPC-H	Q5	DataArc	46.15640 47.08830 47.00940 47.26380 47.35670 45.89160 46.86000 46.49730 46.51930 47.16350 45.94300 45.88340 45.82700 46.24130 46.65450
+2	tpch	T	TPC-H	Q5	SQLite	240.11110 243.23380 248.59160 251.07870 247.80410
+2	tpch	T	TPC-H	Q6	DataArc	23.34860 23.83340 23.71580 23.74180 23.91630 23.40440 23.28490 23.42750 23.49720 23.42130 24.25190 23.14270 23.41460 23.35640 23.18840
+2	tpch	T	TPC-H	Q6	SQLite	354.91880 343.32170 368.81850
+2	tpch	T	TPC-H	Q7	DataArc	47.12770 46.39220 47.64360 46.94100 47.73180 48.60290 48.23430 48.03370 47.21840 47.38470 48.53970 47.68280 48.65610 54.49710 51.48520
+2	tpch	T	TPC-H	Q7	SQLite	2338.66050
+2	tpch	T	TPC-H	Q8	DataArc	20.15190 13.08980 13.12390 12.82890 12.84050 12.88140 12.67360 12.52760 12.57720 12.70350 12.65750 12.55920 12.50870 12.69500 12.68930
+2	tpch	T	TPC-H	Q8	SQLite	542.66050 530.88380
+2	tpch	T	TPC-H	Q9	DataArc	1050.10970
+2	tpch	T	TPC-H	Q9	SQLite	2237.57100
+2	tpch	T	TPC-H	Q10	DataArc	62.33150 61.84180 62.26610 61.49520 61.90370 61.69060 64.01590 63.31250 61.99870 61.88780 61.64300 62.09130 63.25400 62.88230 63.11580
+2	tpch	T	TPC-H	Q10	SQLite	195.47640 184.95510 189.82230 190.76700 191.89530 192.12000
+2	tpch	T	TPC-H	Q11	DataArc	10.51580 8.73600 11.85710 7.40180 8.67690 7.58000 8.60500 8.07530 8.49640 8.74790 8.69120 7.30530 8.09480 7.42190 8.22630
+2	tpch	T	TPC-H	Q11	SQLite	98.63170 97.29910 95.68030 95.94050 96.04390 95.98680 95.68370 95.94760 95.75620 95.91020 95.50880
+2	tpch	T	TPC-H	Q12	DataArc	28.64730 28.40560 27.92530 28.17650 28.47460 28.27710 28.31470 28.90380 28.01440 28.93790 28.29350 28.05120 28.01820 28.04930 27.95890
+2	tpch	T	TPC-H	Q12	SQLite	832.33670 833.22870
+2	tpch	T	TPC-H	Q13	DataArc	102.20470 102.59430 98.25430 99.83640 100.86030 100.47520 99.75560 98.55000 100.69100 101.25840
+2	tpch	T	TPC-H	Q13	SQLite	745.56290 772.08520
+2	tpch	T	TPC-H	Q14	DataArc	30.63640 32.16430 32.44530 32.19030 32.69330 32.21940 32.12260 32.76520 32.85740 32.12180 32.18250 32.84190 40.43480 34.86250 31.70790
+2	tpch	T	TPC-H	Q14	SQLite	65.94640 56.83360 55.93590 55.49050 56.45060 56.11970 57.95410 56.28400 55.69710 56.96050 55.87390 61.71290 61.14500 56.96240 56.41120
+2	tpch	T	TPC-H	Q15	DataArc	55.86820 53.72670 53.57550 53.21840 54.06120 53.98610 53.61360 53.36950 53.30710 53.60740 54.27170 53.34650 53.30810 53.36430 53.64960
+2	tpch	T	TPC-H	Q15	SQLite	154.91140 150.03550 154.89350 153.94990 155.41350 155.38010 153.67950
+2	tpch	T	TPC-H	Q16	DataArc	29.61350 29.74960 29.28210 30.07630 31.05370 32.04810 29.73950 29.66770 29.30380 29.45310 28.97380 29.88160 29.45580 29.28160 29.40620
+2	tpch	T	TPC-H	Q16	SQLite	107.15410 107.67880 106.92580 105.90140 102.62390 100.60790 100.79810 100.57830 103.84450 102.09300
+2	tpch	T	TPC-H	Q17	DataArc	2.60680 2.43510 2.23680 2.21470 2.34980 2.13980 2.31210 2.26710 2.35410 2.12650 2.21010 2.32640 2.27430 2.41340 2.09550
+2	tpch	T	TPC-H	Q17	SQLite	45.92780 45.82260 45.61780 45.15450 44.92120 45.29740 46.73410 47.02490 48.03490 46.29310 47.80880 51.02420 44.68130 44.68550 44.52360
+2	tpch	T	TPC-H	Q18	DataArc	126.71870 129.58530 124.49100 126.67040 126.40500 125.74410 128.47880 128.53020
+2	tpch	T	TPC-H	Q18	SQLite	526.67840 531.71700
+2	tpch	T	TPC-H	Q19	DataArc	48.22780 47.06080 46.11170 46.10760 45.70060 45.15390 45.62500 45.46150 46.86450 45.71260 47.41760 46.25140 45.74730 46.05150 45.73050
+2	tpch	T	TPC-H	Q19	SQLite	2915.99330
+2	tpch	T	TPC-H	Q20	DataArc	238.54300 238.75490 246.01500 237.30210 246.07140
+2	tpch	T	TPC-H	Q20	SQLite	155.89000 156.53700 155.72110 155.20720 154.83980 165.16460 157.45830
+2	tpch	T	TPC-H	Q21	DataArc	5382.63010
+2	tpch	T	TPC-H	Q21	SQLite	258.98490 262.58920 271.17460 269.56420
+2	tpch	T	TPC-H	Q22	DataArc	25.97510 24.80030 25.73240 24.75550 24.41430 23.78310 23.64450 24.23190 24.84150 23.58410 25.55850 23.99960 23.51020 25.16610 24.28900
+2	tpch	T	TPC-H	Q22	SQLite	38.56660 38.51200 38.83040 39.15550 38.13070 38.11630 39.58370 40.14090 38.32530 38.60130 38.30880 38.22820 38.37760 38.40410 38.09290
+2	queries-1	T	Loading and changing	Load 100,000 rows	DataArc	429.44440
+2	queries-1	T	Loading and changing	Load 2 million rows	DataArc	9833.98190
+2	queries-1	T	Loading and changing	Create an index on numbers	DataArc	825.65610
+2	queries-1	T	Loading and changing	Create an index on text	DataArc	863.16590
+2	queries-1	S	sales	DataArc	221962240
+2	queries-1	T	Scans	Count all rows	DataArc	1.83070 1.61830 1.60550 1.60520 1.66270 1.73860 1.93600 1.83510 1.73800 1.59040 1.63520 1.67930 1.55230 1.63850 1.58080
+2	queries-1	T	Scans	Count with a filter	DataArc	15.54320 15.51310 15.34680 15.61460 15.36920 16.02930 15.61650 15.43980 14.93230 14.83970 14.93450 14.94300 15.05700 14.72170 14.69110
+2	queries-1	T	Scans	Sum of a product	DataArc	21.25760 21.37610 21.26870 21.16160 21.80320 21.22100 21.17300 21.03080 21.54430 21.46620 21.30700 20.94190 21.40220 21.27900 21.35280
+2	queries-1	T	Scans	Six aggregates	DataArc	29.89830 29.70440 30.35840 30.32530 29.98050 30.28120 29.95560 29.97050 29.76050 30.12580 30.20770 29.88060 29.98320 30.12320 30.07690
+2	queries-1	T	Scans	Conditional sums	DataArc	71.35710 73.06150 73.43590 74.31360 72.94380 72.52510 72.05620 71.49740 71.68540 71.38970 71.29990 71.48010 74.32930 71.98280
+2	queries-1	T	Scans	Read every row out	DataArc	496.03340 491.84860 491.03730
+2	queries-1	T	Grouping	Group by 10 groups	DataArc	49.11720 50.07630 55.66700 50.27910 50.46660 48.58100 48.56540 48.65060 48.79490 48.87370 49.23980 49.85000 48.60130 48.72030 48.94460
+2	queries-1	T	Grouping	Group by two columns	DataArc	59.25090 57.55690 58.06350 57.83130 57.72720 57.63320 58.02360 57.34760 58.12120 58.39450 59.27070 58.98740 58.11730 57.55930 57.79760
+2	queries-1	T	Grouping	Group by many groups	DataArc	119.91550 119.01180 119.95620 120.29310 116.39430 110.81710 122.77450 137.04010 126.72140
+2	queries-1	T	Grouping	Group by a text column	DataArc	104.88200 105.27310 104.42180 104.50850 105.83210 104.41540 103.97490 105.04420 105.14690 107.23400
+2	queries-1	T	Grouping	HAVING	DataArc	94.81930 84.94090 86.97760 93.42090 88.40210 84.79150 87.61020 85.64540 85.62150 89.37950 84.95570 87.89210
+2	queries-1	T	Grouping	Count distinct numbers	DataArc	375.29630 331.97140 352.96070
+2	queries-1	T	Grouping	Count distinct texts	DataArc	133.30420 135.53010 140.95330 146.59250 138.12390 138.90350 139.06000 137.88710
+2	queries-1	T	Joins	Join and group	DataArc	178.06440 174.55570 174.51110 172.80120 176.32270 171.02390
+2	queries-1	T	Joins	Join three tables	DataArc	313.17090 316.58960 289.62550 306.10440
+2	queries-1	T	Joins	Join with a narrow filter	DataArc	5.12480 2.71380 2.62210 2.57490 2.62370 2.51800 2.52140 2.55800 2.62000 2.48680 2.60310 2.56350 2.51020 2.46870 2.52150
+2	queries-1	T	Joins	Left join	DataArc	20.70740 19.37030 19.75720 19.87470 19.78180 20.27760 19.63630 21.11410 19.64240 19.31310 19.46180 19.31230 20.62740 19.57420 19.30810
+2	queries-1	T	Joins	Join the table to itself	DataArc	297.21230 294.00020 296.42120 297.68920
+2	queries-1	T	Subqueries and sets	NOT EXISTS	DataArc	27.95070 22.23110 23.56380 22.55310 22.53800 23.37160 22.68660 23.22170 22.91140 22.57770 23.01330 21.79420 21.98760 21.66800 22.11760
+2	queries-1	T	Subqueries and sets	IN with a subquery	DataArc	48.80290 48.72450 48.78910 48.38630 48.41450 51.20110 49.64000 48.27570 48.93720 48.49880 48.67270 49.09270 49.19630 48.96290 48.62960
+2	queries-1	T	Subqueries and sets	Correlated subquery	DataArc	522.33830 467.76590 471.90120
+2	queries-1	T	Subqueries and sets	WITH used twice	DataArc	85.17830 82.93140 81.39200 82.64010 81.78790 81.60720 81.36640 81.53190 81.43200 81.71100 81.11930 82.34320 82.21290
+2	queries-1	T	Subqueries and sets	UNION	DataArc	42.83540 48.86370 42.52430 39.71810 38.73080 38.99720 38.26740 38.83020 37.26130 37.23780 37.13070 37.32570 38.76640 38.95020 37.58320
+2	queries-1	T	Subqueries and sets	EXCEPT	DataArc	172.21460 175.24200 171.60640 180.52470 197.20190 177.44610
+2	queries-1	T	Sorting	Sort and keep 100	DataArc	155.68420 159.80960 158.01530 157.40410 157.78190 164.09070 158.23160
+2	queries-1	T	Sorting	Sort all rows	DataArc	403.66980 397.95570 398.92020
+2	queries-1	T	Sorting	Sort all rows by text	DataArc	995.02660 982.27910
+2	queries-1	T	Window functions	Running total	DataArc	542.46130 536.64370
+2	queries-1	T	Window functions	Top 3 per customer	DataArc	557.81550 548.35060
+2	queries-1	T	Window functions	Difference to the row before	DataArc	474.01040 481.30210 485.88170
+2	queries-1	T	Window functions	Moving average	DataArc	276.98280 273.96160 279.57670 277.21410
+2	queries-1	T	Text	LIKE '%99%'	DataArc	81.64060 85.96390 87.70350 82.45070 80.51000 80.20660 79.82220 79.95770 80.41700 80.06370 79.84430 79.98160 80.12680
+2	queries-1	T	Text	LIKE 'tag12%'	DataArc	49.60430 49.70940 50.06290 49.86510 49.71960 52.73990 53.53600 51.37860 51.14180 50.59950 49.53620 49.93570 49.82580 50.34540 49.49420
+2	queries-1	T	Text	Text functions	DataArc	2048.57090
+2	queries-1	T	Small lookups	One row by primary key	DataArc	0.01360
+2	queries-1	T	Small lookups	One row by primary key	DataArc	0.01364
+2	queries-1	T	Small lookups	One row by primary key	DataArc	0.01358
+2	queries-1	T	Small lookups	20 rows by index	DataArc	0.02409
+2	queries-1	T	Small lookups	20 rows by index	DataArc	0.02268
+2	queries-1	T	Small lookups	20 rows by index	DataArc	0.02319
+2	queries-1	T	Small lookups	Join 20 rows to two tables	DataArc	0.12020
+2	queries-1	T	Small lookups	Join 20 rows to two tables	DataArc	0.11891
+2	queries-1	T	Small lookups	Join 20 rows to two tables	DataArc	0.11825
+2	queries-1	T	Small lookups	1,000 rows by key range	DataArc	0.07573
+2	queries-1	T	Small lookups	1,000 rows by key range	DataArc	0.05248
+2	queries-1	T	Small lookups	1,000 rows by key range	DataArc	0.05084
+2	queries-1	T	Loading and changing	Insert a tenth, foreign key	DataArc	319.24370
+2	queries-1	T	Loading and changing	Copy the table	DataArc	1486.55480
+2	queries-1	T	Loading and changing	Update a tenth of the rows	DataArc	1589.48310
+2	queries-1	T	Loading and changing	Update an indexed column	DataArc	1462.97520
+2	queries-1	T	Loading and changing	Delete a tenth of the rows	DataArc	197.30380
+2	queries-1	T	Loading and changing	Add a column	DataArc	1759.03470
+2	queries-1	T	Loading and changing	Drop a column	DataArc	1995.48910
+2	scale-10000	V	SQLite 3.50.4
+2	scale-10000	T	Loading and changing	Create an index on numbers	DataArc	4.35650
+2	scale-10000	T	Loading and changing	Create an index on numbers	SQLite	6.40550
+2	scale-10000	S	sales	DataArc	1318912
+2	scale-10000	S	sales	SQLite	520192
+2	scale-10000	T	Scans	Count with a filter	DataArc	0.12380 0.07140 0.06760 0.06630 0.06570 0.06540 0.06550 0.06530 0.06500 0.06500 0.06540 0.06530 0.06540 0.06510 0.06510
+2	scale-10000	T	Scans	Count with a filter	SQLite	0.81120 0.66500 0.65340 0.65770 0.65330 0.65610 0.66470 0.66320 0.68440 0.67250 0.65570 0.65010 0.65710 0.65190 0.65730
+2	scale-10000	T	Grouping	Group by 10 groups	DataArc	0.33790 0.26120 0.24780 0.23990 0.24040 0.23670 0.23670 0.24570 0.23140 0.23060 0.23070 0.23750 0.22450 0.22520 0.22830
+2	scale-10000	T	Grouping	Group by 10 groups	SQLite	4.57490 4.70470 4.60780 4.74910 4.59350 4.60580 4.65110 4.66570 4.67180 4.68990 4.70350 4.68970 4.69340 4.75820 4.62780
+2	scale-10000	T	Joins	Join and group	DataArc	1.46940 1.13310 1.08700 1.07730 0.99020 1.08790 1.08430 0.99520 1.04970 1.07340 0.97070 1.07100 1.08270 1.00480 1.06630
+2	scale-10000	T	Joins	Join and group	SQLite	6.78290 6.62000 6.46260 6.64260 6.46070 6.68750 6.61010 6.50880 6.56600 6.45370 6.66530 6.55580 6.40860 6.51520 6.42980
+2	scale-10000	T	Subqueries and sets	Correlated subquery	DataArc	1.35050 1.11520 1.20020 1.11110 1.03400 1.09920 0.97450 1.09300 0.98200 1.08710 0.97230 1.09770 1.09890 0.96530 0.97430
+2	scale-10000	T	Subqueries and sets	Correlated subquery	SQLite	58.56620 58.48460 59.92060 58.91610 58.84960 58.81640 59.83260 58.74190 58.91300 58.82680 59.87300 58.78630 58.95740 59.01010 60.45970
+2	scale-10000	T	Sorting	Sort all rows	DataArc	2.58220 3.11690 2.64490 2.43550 2.23350 2.27380 2.45540 2.49120 2.34010 2.48490 2.23290 2.32030 2.37980 2.56330 2.57450
+2	scale-10000	T	Sorting	Sort all rows	SQLite	7.38170 7.67870 7.22780 7.62700 7.18710 7.50350 7.08700 7.58940 7.24600 7.40760 7.47870 7.11700 7.19300 7.02670 7.24100
+2	scale-10000	T	Window functions	Running total	DataArc	2.21030 2.14650 2.05020 2.04870 2.11430 2.07770 2.19500 2.07370 2.00420 2.07980 2.10670 2.16150 2.10610 2.11480 2.14400
+2	scale-10000	T	Window functions	Running total	SQLite	15.90870 15.92750 15.87950 15.78510 15.82950 15.84070 15.77940 16.02510 15.87270 15.88010 15.86790 15.77120 15.89330 15.83540 15.73360
+2	scale-10000	T	Small lookups	One row by primary key	DataArc	0.01288
+2	scale-10000	T	Small lookups	One row by primary key	SQLite	0.00438
+2	scale-10000	T	Small lookups	One row by primary key	DataArc	0.01273
+2	scale-10000	T	Small lookups	One row by primary key	SQLite	0.00438
+2	scale-10000	T	Small lookups	One row by primary key	DataArc	0.01286
+2	scale-10000	T	Small lookups	One row by primary key	SQLite	0.00437
+2	scale-10000	T	Small lookups	20 rows by index	DataArc	0.01795
+2	scale-10000	T	Small lookups	20 rows by index	SQLite	0.01050
+2	scale-10000	T	Small lookups	20 rows by index	DataArc	0.01807
+2	scale-10000	T	Small lookups	20 rows by index	SQLite	0.01049
+2	scale-10000	T	Small lookups	20 rows by index	DataArc	0.01801
+2	scale-10000	T	Small lookups	20 rows by index	SQLite	0.01048
+2	scale-100000	V	SQLite 3.50.4
+2	scale-100000	T	Loading and changing	Create an index on numbers	DataArc	80.65710
+2	scale-100000	T	Loading and changing	Create an index on numbers	SQLite	85.94300
+2	scale-100000	S	sales	DataArc	11288576
+2	scale-100000	S	sales	SQLite	4759552
+2	scale-100000	T	Scans	Count with a filter	DataArc	0.72730 0.81960 0.64360 0.64810 0.61860 0.61760 0.57640 0.67330 0.65450 0.66220 0.77110 0.68990 0.70190 0.70040 0.68770
+2	scale-100000	T	Scans	Count with a filter	SQLite	7.52770 7.44680 6.68850 7.04240 7.47130 7.40830 7.47470 7.40050 7.44440 7.36580 7.34680 7.39510 7.37800 7.35620 7.19930
+2	scale-100000	T	Grouping	Group by 10 groups	DataArc	1.65830 1.41360 1.26820 1.29360 1.31120 1.30510 1.27800 1.28140 1.30610 1.28650 1.46550 1.35100 1.36320 1.39760 1.31020
+2	scale-100000	T	Grouping	Group by 10 groups	SQLite	53.61200 52.01880 50.53400 50.41790 50.23400 50.25260 50.14570 50.67860 49.84380 49.68870 49.81590 52.68840 49.79270 49.31320 50.25930
+2	scale-100000	T	Joins	Join and group	DataArc	4.97410 2.55540 2.67750 2.85390 2.43760 2.40720 2.53350 2.75480 2.46740 2.58820 2.68650 2.63830 2.77290 2.80550 2.47450
+2	scale-100000	T	Joins	Join and group	SQLite	81.13210 82.02340 82.06740 82.96260 90.55470 86.17770 82.27850 81.56550 80.60120 84.88790 81.23490 81.08090 80.62160
+2	scale-100000	T	Subqueries and sets	Correlated subquery	DataArc	5.96910 5.81740 6.06510 6.06220 5.76480 6.01560 5.77820 5.64710 5.91960 5.88880 6.04960 5.67600 5.87420 5.87850 6.16880
+2	scale-100000	T	Subqueries and sets	Correlated subquery	SQLite	839.12360 824.19350
+2	scale-100000	T	Sorting	Sort all rows	DataArc	16.99820 16.89260 16.10430 14.51840 14.90940 14.34080 15.43910 15.54190 15.32630 16.85250 16.12550 15.70760 14.99670 16.34240 16.27750
+2	scale-100000	T	Sorting	Sort all rows	SQLite	80.06500 82.32580 76.56040 77.07150 75.78070 77.80300 75.81900 75.31190 76.21720 75.56310 80.38930 82.22220 77.26210
+2	scale-100000	T	Window functions	Running total	DataArc	19.59400 16.17520 16.08420 16.69410 15.54720 15.95800 15.22410 18.41990 15.12010 16.06190 15.35580 14.64250 17.96860 15.19580 14.82880
+2	scale-100000	T	Window functions	Running total	SQLite	178.81820 170.75660 169.87790 170.35340 175.73830 173.03710
+2	scale-100000	T	Small lookups	One row by primary key	DataArc	0.01321
+2	scale-100000	T	Small lookups	One row by primary key	SQLite	0.00461
+2	scale-100000	T	Small lookups	One row by primary key	DataArc	0.01301
+2	scale-100000	T	Small lookups	One row by primary key	SQLite	0.00467
+2	scale-100000	T	Small lookups	One row by primary key	DataArc	0.01315
+2	scale-100000	T	Small lookups	One row by primary key	SQLite	0.00475
+2	scale-100000	T	Small lookups	20 rows by index	DataArc	0.02063
+2	scale-100000	T	Small lookups	20 rows by index	SQLite	0.01287
+2	scale-100000	T	Small lookups	20 rows by index	DataArc	0.02010
+2	scale-100000	T	Small lookups	20 rows by index	SQLite	0.01290
+2	scale-100000	T	Small lookups	20 rows by index	DataArc	0.01996
+2	scale-100000	T	Small lookups	20 rows by index	SQLite	0.01322
+2	scale-1000000	V	SQLite 3.50.4
+2	scale-1000000	T	Loading and changing	Create an index on numbers	DataArc	325.78330
+2	scale-1000000	T	Loading and changing	Create an index on numbers	SQLite	819.42000
+2	scale-1000000	S	sales	DataArc	111075328
+2	scale-1000000	S	sales	SQLite	48271360
+2	scale-1000000	T	Scans	Count with a filter	DataArc	4.20430 4.08110 4.16380 4.14170 3.99350 4.03810 4.35560 4.04730 3.90970 3.89200 4.23650 4.03980 4.03240 4.03260 4.15150
+2	scale-1000000	T	Scans	Count with a filter	SQLite	68.93240 74.59470 73.50480 73.51930 73.57890 70.69860 74.05560 73.42300 73.34330 74.53200 70.27090 75.02720 73.66170 73.46220
+2	scale-1000000	T	Grouping	Group by 10 groups	DataArc	5.38330 5.47540 5.16500 5.31320 5.45270 5.32890 5.20090 5.63930 5.10800 5.53080 5.37540 5.42320 5.35870 5.21390 5.44510
+2	scale-1000000	T	Grouping	Group by 10 groups	SQLite	675.87450 679.76760
+2	scale-1000000	T	Joins	Join and group	DataArc	21.11110 16.04360 16.11210 16.05210 15.92560 15.74990 15.68000 15.71810 18.84490 16.01920 16.12890 16.27750 15.51350 15.29090 15.48550
+2	scale-1000000	T	Joins	Join and group	SQLite	1177.98550
+2	scale-1000000	T	Subqueries and sets	Correlated subquery	DataArc	71.74890 68.36880 69.09700 68.60360 68.57760 68.93140 73.40670 74.29560 77.81460 70.29630 70.34720 69.72790 69.12230 68.53670 70.00760
+2	scale-1000000	T	Subqueries and sets	Correlated subquery	SQLite	14725.99170
+2	scale-1000000	T	Sorting	Sort all rows	DataArc	124.54080 126.07760 127.60060 124.61210 123.55450 124.12960 130.94620 123.04710
+2	scale-1000000	T	Sorting	Sort all rows	SQLite	1093.13100
+2	scale-1000000	T	Window functions	Running total	DataArc	191.97370 195.15000 191.60680 192.27280 188.89080 188.52870
+2	scale-1000000	T	Window functions	Running total	SQLite	2014.09010
+2	scale-1000000	T	Small lookups	One row by primary key	DataArc	0.01418
+2	scale-1000000	T	Small lookups	One row by primary key	SQLite	0.00511
+2	scale-1000000	T	Small lookups	One row by primary key	DataArc	0.01409
+2	scale-1000000	T	Small lookups	One row by primary key	SQLite	0.00511
+2	scale-1000000	T	Small lookups	One row by primary key	DataArc	0.01403
+2	scale-1000000	T	Small lookups	One row by primary key	SQLite	0.00516
+2	scale-1000000	T	Small lookups	20 rows by index	DataArc	0.02942
+2	scale-1000000	T	Small lookups	20 rows by index	SQLite	0.02007
+2	scale-1000000	T	Small lookups	20 rows by index	DataArc	0.02348
+2	scale-1000000	T	Small lookups	20 rows by index	SQLite	0.02012
+2	scale-1000000	T	Small lookups	20 rows by index	DataArc	0.02295
+2	scale-1000000	T	Small lookups	20 rows by index	SQLite	0.02025
+2	scale-10000000	V	SQLite 3.50.4
+2	scale-10000000	T	Loading and changing	Create an index on numbers	DataArc	4001.95700
+2	scale-10000000	T	Loading and changing	Create an index on numbers	SQLite	13775.52000
+2	scale-10000000	S	sales	DataArc	1109319680
+2	scale-10000000	S	sales	SQLite	504827904
+2	scale-10000000	T	Scans	Count with a filter	DataArc	37.44240 36.41390 36.45460 36.27380 36.18380 36.53140 36.06810 36.20890 37.06850 36.54290 36.53640 36.87550 36.49320 36.32620 37.10160
+2	scale-10000000	T	Scans	Count with a filter	SQLite	745.89920 742.82780
+2	scale-10000000	T	Grouping	Group by 10 groups	DataArc	50.96960 49.16000 49.47860 49.08850 61.56510 50.22270 52.27740 50.35020 49.28830 49.16050 48.99870 49.35430 49.74140 49.84230 49.15020
+2	scale-10000000	T	Grouping	Group by 10 groups	SQLite	8712.47290
+2	scale-10000000	T	Joins	Join and group	DataArc	499.12090 499.29070 485.50350
+2	scale-10000000	T	Joins	Join and group	SQLite	15339.33980
+2	scale-10000000	T	Subqueries and sets	Correlated subquery	DataArc	1571.48700
+2	scale-10000000	L	Subqueries and sets	Correlated subquery	SQLite	150
+2	scale-10000000	T	Sorting	Sort all rows	DataArc	1551.73400
+2	scale-10000000	T	Sorting	Sort all rows	SQLite	16443.03060
+2	scale-10000000	T	Window functions	Running total	DataArc	2404.93920
+2	scale-10000000	T	Window functions	Running total	SQLite	23347.88760
+2	scale-10000000	T	Small lookups	One row by primary key	DataArc	0.01501
+2	scale-10000000	T	Small lookups	One row by primary key	SQLite	0.00521
+2	scale-10000000	T	Small lookups	One row by primary key	DataArc	0.01481
+2	scale-10000000	T	Small lookups	One row by primary key	SQLite	0.00523
+2	scale-10000000	T	Small lookups	One row by primary key	DataArc	0.01495
+2	scale-10000000	T	Small lookups	One row by primary key	SQLite	0.00539
+2	scale-10000000	T	Small lookups	20 rows by index	DataArc	0.03088
+2	scale-10000000	T	Small lookups	20 rows by index	SQLite	0.02450
+2	scale-10000000	T	Small lookups	20 rows by index	DataArc	0.02975
+2	scale-10000000	T	Small lookups	20 rows by index	SQLite	0.02466
+2	scale-10000000	T	Small lookups	20 rows by index	DataArc	0.02925
+2	scale-10000000	T	Small lookups	20 rows by index	SQLite	0.02493
+3	clients	V	SQLite 3.50.4
+3	clients	C	read	1	SQLite	199212.0	4.9	6.8	282.8
+3	clients	C	read	1	DataArc	78016.5	12.6	18.1	222.1
+3	clients	C	read	2	SQLite	330784.5	5.9	9.3	279.4
+3	clients	C	read	2	DataArc	143948.0	13.7	19.4	213.0
+3	clients	C	read	4	SQLite	607926.5	6.4	9.0	267.1
+3	clients	C	read	4	DataArc	269816.0	14.2	27.5	3714.3
+3	clients	C	read	8	SQLite	852563.5	6.7	11.0	54925.4
+3	clients	C	read	8	DataArc	367216.5	15.6	22.8	44633.8
+3	clients	C	read	16	SQLite	866478.0	6.7	10.3	90684.2
+3	clients	C	read	16	DataArc	334249.5	17.2	25.8	101314.1
+3	clients	C	read	32	SQLite	902989.5	6.8	10.7	263248.8
+3	clients	C	read	32	DataArc	380390.0	15.0	22.1	266161.6
+3	clients	C	insert	1	SQLite	1912.0	536.3	823.2	1560.6
+3	clients	C	insert	1	DataArc	2043.0	465.7	711.5	2121.6
+3	clients	C	insert	2	SQLite	1849.0	545.9	1033.4	1080371.9
+3	clients	C	insert	2	DataArc	2314.5	574.0	7401.3	25692.1
+3	clients	C	insert	4	SQLite	1951.5	496.0	848.8	2052440.2
+3	clients	C	insert	4	DataArc	2634.0	548.5	16342.8	77332.9
+3	clients	C	insert	8	SQLite	1924.5	534.3	804.9	2476792.9
+3	clients	C	insert	8	DataArc	2995.0	556.8	36253.0	107554.0
+3	clients	C	insert	16	SQLite	1920.0	536.3	871.1	3471556.6
+3	clients	C	insert	16	DataArc	2938.0	574.8	64104.4	214770.4
+3	clients	C	insert	32	SQLite	1869.0	546.7	1308.5	5130221.9
+3	clients	C	insert	32	DataArc	2931.5	549.1	150327.4	385568.9
+3	clients	C	update	1	SQLite	1773.5	466.9	783.1	78879.3
+3	clients	C	update	1	DataArc	2032.0	472.8	745.6	1372.3
+3	clients	C	update	2	SQLite	1637.5	548.1	877.8	1188277.9
+3	clients	C	update	2	DataArc	2048.5	961.9	1391.6	3981.1
+3	clients	C	update	4	SQLite	1739.0	547.6	985.1	1306453.5
+3	clients	C	update	4	DataArc	3588.5	941.5	7420.3	24264.9
+3	clients	C	update	8	SQLite	1788.5	496.2	1150.5	2498624.6
+3	clients	C	update	8	DataArc	3827.0	768.6	14660.0	54594.7
+3	clients	C	update	16	SQLite	1746.5	545.1	2180.3	2921004.7
+3	clients	C	update	16	DataArc	4211.0	1744.8	24050.8	54769.7
+3	clients	C	update	32	SQLite	1722.0	526.5	219497.2	4463128.2
+3	clients	C	update	32	DataArc	4134.0	5595.4	45853.7	105677.3
+3	clients	C	transfer	1	SQLite	1467.5	474.0	862.0	61380.2
+3	clients	C	transfer	1	DataArc	1875.0	512.8	790.8	1214.0
+3	clients	C	transfer	2	SQLite	1623.0	530.3	5616.7	202543.1
+3	clients	C	transfer	2	DataArc	1989.0	969.4	1445.5	6497.6
+3	clients	C	transfer	4	SQLite	1648.5	526.8	6427.5	1408224.8
+3	clients	C	transfer	4	DataArc	3480.0	1138.6	1583.7	8582.4
+3	clients	C	transfer	8	SQLite	1622.0	526.4	15373.3	2381013.8
+3	clients	C	transfer	8	DataArc	5786.0	1279.8	3525.5	7507.9
+3	clients	C	transfer	16	SQLite	1609.5	526.4	69024.9	2723016.5
+3	clients	C	transfer	16	DataArc	6444.5	2175.1	8912.5	81154.1
+3	clients	C	transfer	32	SQLite	1555.0	535.9	543032.7	3745598.1
+3	clients	C	transfer	32	DataArc	6806.5	4495.7	17371.2	33472.6
+3	clients	C	mixed	1	SQLite	16558.0	5.4	550.1	81376.1
+3	clients	C	mixed	1	DataArc	15020.5	14.8	568.5	1005.7
+3	clients	C	mixed	2	SQLite	15943.5	11.9	579.0	543473.1
+3	clients	C	mixed	2	DataArc	19567.5	14.1	1069.1	4331.1
+3	clients	C	mixed	4	SQLite	15581.5	12.3	593.4	1850687.9
+3	clients	C	mixed	4	DataArc	34011.5	15.5	1222.4	2868.2
+3	clients	C	mixed	8	SQLite	14704.5	12.5	634.2	1647912.0
+3	clients	C	mixed	8	DataArc	57744.0	16.3	1737.6	5130.5
+3	clients	C	mixed	16	SQLite	14695.0	12.4	631.9	2629264.5
+3	clients	C	mixed	16	DataArc	65491.5	17.0	4104.3	14790.5
+3	clients	C	mixed	32	SQLite	14470.5	12.7	664.7	2848395.2
+3	clients	C	mixed	32	DataArc	64480.0	17.5	8991.7	34776.8
+3	queries	V	SQLite 3.50.4
+3	queries	T	Loading and changing	Load 100,000 rows	DataArc	399.40730
+3	queries	T	Loading and changing	Load 100,000 rows	SQLite	62.96870
+3	queries	T	Loading and changing	Load 2 million rows	DataArc	9557.96250
+3	queries	T	Loading and changing	Load 2 million rows	SQLite	3690.76270
+3	queries	T	Loading and changing	Create an index on numbers	SQLite	2130.91140
+3	queries	T	Loading and changing	Create an index on numbers	DataArc	701.90080
+3	queries	T	Loading and changing	Create an index on text	SQLite	2592.96250
+3	queries	T	Loading and changing	Create an index on text	DataArc	693.64830
+3	queries	S	sales	DataArc	221962240
+3	queries	S	sales	SQLite	129556480
+3	queries	T	Scans	Count all rows	DataArc	0.90860 0.76440 0.79320 0.76220 0.72030 0.74630 0.74770 0.82050 0.66450 0.73960 0.66950 0.67710 0.62980 0.66170 0.71060
+3	queries	T	Scans	Count all rows	SQLite	0.64000 0.67390 0.46860 0.35610 0.29330 0.26020 0.25330 0.25880 0.25620 0.26160 0.25640 0.24770 0.24380 0.24350 0.26300
+3	queries	T	Scans	Count with a filter	DataArc	7.82820 8.75360 7.51630 7.76060 7.68540 8.01620 7.67940 7.90320 7.61360 7.51740 7.90840 7.72400 8.55580 8.68690 8.37040
+3	queries	T	Scans	Count with a filter	SQLite	153.25710 152.00860 154.48630 153.64990 151.55840 153.09970 154.50210
+3	queries	T	Scans	Sum of a product	DataArc	9.16980 8.18690 9.20520 8.21010 8.70030 7.99080 9.21580 8.03140 9.29090 9.05220 8.91880 8.22870 8.56110 8.84870 8.52240
+3	queries	T	Scans	Sum of a product	SQLite	175.96360 179.26400 182.98900 162.83070 173.27460 176.06360
+3	queries	T	Scans	Six aggregates	DataArc	9.92310 8.50670 8.42570 8.17520 8.56960 8.76710 9.68550 8.58750 9.49710 9.33000 8.36970 9.47770 8.86080 8.39040 8.68880
+3	queries	T	Scans	Six aggregates	SQLite	337.80970 342.17970 344.70210
+3	queries	T	Scans	Conditional sums	DataArc	17.18570 14.19130 14.41070 15.86030 14.90430 14.50100 14.81980 15.06800 14.31050 14.54050 14.30900 14.67720 15.60840 14.83830 14.57760
+3	queries	T	Scans	Conditional sums	SQLite	240.15900 238.88900 242.83730 238.15180 240.14790
+3	queries	T	Scans	Read every row out	DataArc	456.89670 450.19860 448.73870
+3	queries	T	Scans	Read every row out	SQLite	679.51280 673.52510
+3	queries	T	Grouping	Group by 10 groups	DataArc	10.74390 11.09960 11.76260 11.13380 11.25450 10.04280 10.50730 10.58260 10.11180 10.20520 9.97170 10.06880 10.06430 10.12120 10.18340
+3	queries	T	Grouping	Group by 10 groups	SQLite	1474.50660
+3	queries	T	Grouping	Group by two columns	DataArc	12.13000 11.55080 11.61270 11.81040 12.17270 11.47390 11.69370 11.72490 12.42800 11.61110 11.38570 12.82060 11.44000 12.12330 12.38730
+3	queries	T	Grouping	Group by two columns	SQLite	1687.74820
+3	queries	T	Grouping	Group by many groups	DataArc	91.55360 96.94830 97.23810 95.76850 91.95250 92.11240 91.32300 90.56180 91.11360 92.00060 92.14820
+3	queries	T	Grouping	Group by many groups	SQLite	1515.31460
+3	queries	T	Grouping	Group by a text column	DataArc	21.42210 20.81250 21.26640 21.29680 21.13030 20.70470 21.09070 20.66190 21.28210 21.25870 21.00220 20.65280 20.87560 20.86750 20.65840
+3	queries	T	Grouping	Group by a text column	SQLite	2169.99790
+3	queries	T	Grouping	HAVING	DataArc	70.15040 70.16380 68.54060 68.34700 69.11530 68.83340 68.47200 71.01270 68.50940 68.96130 67.93740 68.51490 68.90130 68.91880 68.67970
+3	queries	T	Grouping	HAVING	SQLite	113.15510 107.23210 106.81520 108.73230 108.11510 107.35970 107.46880 108.88120 109.29280 108.49800
+3	queries	T	Grouping	Count distinct numbers	DataArc	196.82650 196.85210 200.25420 196.54900 198.93740 212.64520
+3	queries	T	Grouping	Count distinct numbers	SQLite	30.77090 30.14190 30.05530 30.33460 29.98140 30.37330 30.16370 30.41830 30.20610 29.87450 30.26610 30.40930 30.41210 30.29340 30.23630
+3	queries	T	Grouping	Count distinct texts	DataArc	28.54920 27.00290 27.05960 27.97780 27.29870 27.00440 27.37790 27.09590 27.27300 27.10520 26.82580 27.58490 27.01100 26.69160 27.76340
+3	queries	T	Grouping	Count distinct texts	SQLite	757.36630 766.62030
+3	queries	T	Joins	Join and group	DataArc	37.14350 32.24400 32.02060 31.97420 31.63980 31.87110 31.83200 31.71850 31.96800 32.16430 31.73340 32.39900 31.78560 31.69340 31.99320
+3	queries	T	Joins	Join and group	SQLite	2560.92770
+3	queries	T	Joins	Join three tables	DataArc	57.96170 56.83830 55.91370 57.72050 58.09240 56.45030 58.24560 56.39050 57.66260 55.64790 56.37590 56.04290 66.13860 57.73350 57.17190
+3	queries	T	Joins	Join three tables	SQLite	4838.09630
+3	queries	T	Joins	Join with a narrow filter	DataArc	6.20550 1.23990 1.02700 1.13850 1.27110 1.03020 1.08380 1.08370 1.05380 1.12610 1.17310 1.09670 1.10500 1.22040 1.17620
+3	queries	T	Joins	Join with a narrow filter	SQLite	9.15430 8.65350 8.52990 8.57350 8.46650 8.58620 8.58730 8.78690 8.65380 8.66630 9.08130 8.94300 9.10510 8.84730 9.10800
+3	queries	T	Joins	Left join	DataArc	10.58570 9.92490 10.49680 10.64270 10.36730 10.34280 10.47710 10.55380 10.62990 9.84440 10.37970 10.16750 10.90200 10.10490 10.40190
+3	queries	T	Joins	Left join	SQLite	1466.01430
+3	queries	T	Joins	Join the table to itself	DataArc	115.17010 118.78810 117.09580 117.70410 115.85220 116.90030 115.84570 117.42940 124.16340
+3	queries	T	Joins	Join the table to itself	SQLite	306.43200 298.07590 298.21340 299.15620
+3	queries	T	Subqueries and sets	NOT EXISTS	DataArc	14.65830 14.43110 14.15940 14.26830 14.21730 14.38020 14.29970 14.45430 13.93190 14.63780 14.11930 14.19610 14.47440 14.01940 14.17750
+3	queries	T	Subqueries and sets	NOT EXISTS	SQLite	666.32040 663.97260
+3	queries	T	Subqueries and sets	IN with a subquery	DataArc	10.41410 10.68750 10.33540 10.29170 10.30030 10.69000 10.30770 10.30270 10.53130 10.20440 10.21760 10.28280 10.30260 10.30800 10.22360
+3	queries	T	Subqueries and sets	IN with a subquery	SQLite	152.88020 150.57580 150.85890 150.43280 150.67330 151.72490 153.25010
+3	queries	T	Subqueries and sets	Correlated subquery	DataArc	194.20440 193.41630 186.03270 183.73950 185.64860 184.94460
+3	queries	T	Subqueries and sets	Correlated subquery	SQLite	32154.45690
+3	queries	T	Subqueries and sets	WITH used twice	DataArc	19.20710 19.08840 19.20810 18.68500 18.59260 18.29090 18.01330 18.21170 18.14990 18.10320 18.13340 18.68480 18.06980 18.35280 18.13070
+3	queries	T	Subqueries and sets	WITH used twice	SQLite	1917.36310
+3	queries	T	Subqueries and sets	UNION	DataArc	27.59470 28.65060 29.01540 27.65710 28.05110 27.52510 27.14420 27.77550 27.76370 26.78090 27.82630 27.55250 27.15210 27.48900 27.42910
+3	queries	T	Subqueries and sets	UNION	SQLite	352.05210 349.82120 343.33760
+3	queries	T	Subqueries and sets	EXCEPT	DataArc	162.65490 189.23680 171.58610 162.90050 165.07290 163.54540
+3	queries	T	Subqueries and sets	EXCEPT	SQLite	610.15130 606.86500
+3	queries	T	Sorting	Sort and keep 100	DataArc	48.03130 48.15200 47.36770 49.87960 49.78510 49.12750 47.01510 42.90660 45.80680 45.38720 45.05520 46.25170 47.04870 49.73540 50.27710
+3	queries	T	Sorting	Sort and keep 100	SQLite	198.80890 181.64520 197.22460 193.89920 183.34780 193.44540
+3	queries	T	Sorting	Sort all rows	DataArc	263.11570 253.86360 252.19640 260.25570
+3	queries	T	Sorting	Sort all rows	SQLite	2512.01350
+3	queries	T	Sorting	Sort all rows by text	DataArc	548.79720 552.78420
+3	queries	T	Sorting	Sort all rows by text	SQLite	2391.84860
+3	queries	T	Window functions	Running total	DataArc	396.43440 393.57910 385.36770
+3	queries	T	Window functions	Running total	SQLite	4176.95250
+3	queries	T	Window functions	Top 3 per customer	DataArc	349.38570 353.16190 348.23310
+3	queries	T	Window functions	Top 3 per customer	SQLite	3607.00930
+3	queries	T	Window functions	Difference to the row before	DataArc	316.20440 314.58940 318.32470 331.14480
+3	queries	T	Window functions	Difference to the row before	SQLite	2657.73820
+3	queries	T	Window functions	Moving average	DataArc	226.80540 236.78030 226.98580 229.05210 227.16870
+3	queries	T	Window functions	Moving average	SQLite	1417.56530
+3	queries	T	Text	LIKE '%99%'	DataArc	15.57500 15.62860 16.01310 15.29010 15.31550 15.36580 15.13050 15.08140 14.96530 15.70790 15.15340 14.96020 14.92590 15.60990 14.80970
+3	queries	T	Text	LIKE '%99%'	SQLite	185.25980 182.73740 184.05040 177.04090 185.70370 185.68580
+3	queries	T	Text	LIKE 'tag12%'	DataArc	11.17080 11.03240 10.74080 13.82520 10.78860 10.86190 11.01910 11.92730 11.26190 11.09920 12.17660 10.86560 10.68280 10.63250 10.87010
+3	queries	T	Text	LIKE 'tag12%'	SQLite	166.81710 158.59030 165.14800 165.81380 165.15200 158.65820 167.66960
+3	queries	T	Text	Text functions	DataArc	358.32190 355.57500 314.54780
+3	queries	T	Text	Text functions	SQLite	553.79700 551.24600
+3	queries	T	Small lookups	One row by primary key	DataArc	0.01405
+3	queries	T	Small lookups	One row by primary key	SQLite	0.00503
+3	queries	T	Small lookups	One row by primary key	DataArc	0.01376
+3	queries	T	Small lookups	One row by primary key	SQLite	0.00495
+3	queries	T	Small lookups	One row by primary key	DataArc	0.01375
+3	queries	T	Small lookups	One row by primary key	SQLite	0.00496
+3	queries	T	Small lookups	20 rows by index	DataArc	0.02702
+3	queries	T	Small lookups	20 rows by index	SQLite	0.02142
+3	queries	T	Small lookups	20 rows by index	DataArc	0.02525
+3	queries	T	Small lookups	20 rows by index	SQLite	0.02092
+3	queries	T	Small lookups	20 rows by index	DataArc	0.02334
+3	queries	T	Small lookups	20 rows by index	SQLite	0.02073
+3	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11658
+3	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03025
+3	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11753
+3	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03157
+3	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11822
+3	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03040
+3	queries	T	Small lookups	1,000 rows by key range	DataArc	0.06660
+3	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08338
+3	queries	T	Small lookups	1,000 rows by key range	DataArc	0.04931
+3	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08239
+3	queries	T	Small lookups	1,000 rows by key range	DataArc	0.05051
+3	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08368
+3	queries	T	Loading and changing	Insert a tenth, foreign key	SQLite	151.06430
+3	queries	T	Loading and changing	Insert a tenth, foreign key	DataArc	208.12910
+3	queries	T	Loading and changing	Copy the table	SQLite	1509.38200
+3	queries	T	Loading and changing	Copy the table	DataArc	1212.50870
+3	queries	T	Loading and changing	Update a tenth of the rows	SQLite	966.54160
+3	queries	T	Loading and changing	Update a tenth of the rows	DataArc	1322.14340
+3	queries	T	Loading and changing	Update an indexed column	SQLite	1535.61760
+3	queries	T	Loading and changing	Update an indexed column	DataArc	1196.02010
+3	queries	T	Loading and changing	Delete a tenth of the rows	SQLite	1386.11440
+3	queries	T	Loading and changing	Delete a tenth of the rows	DataArc	329.75400
+3	queries	T	Loading and changing	Add a column	SQLite	1.51240
+3	queries	T	Loading and changing	Add a column	DataArc	1578.25380
+3	queries	T	Loading and changing	Drop a column	SQLite	1257.31210
+3	queries	T	Loading and changing	Drop a column	DataArc	1571.64990
+4	clients	V	SQLite 3.50.4
+4	clients	C	read	1	DataArc	77880.0	12.6	18.3	157.6
+4	clients	C	read	1	SQLite	186310.0	5.3	6.5	118.4
+4	clients	C	read	2	DataArc	145112.0	13.5	21.3	251.9
+4	clients	C	read	2	SQLite	324174.0	6.0	8.8	917.6
+4	clients	C	read	4	DataArc	280378.5	14.0	20.1	386.7
+4	clients	C	read	4	SQLite	589621.5	6.6	9.4	15662.9
+4	clients	C	read	8	DataArc	375791.0	14.8	29.2	51070.1
+4	clients	C	read	8	SQLite	840949.0	6.8	13.1	32570.8
+4	clients	C	read	16	DataArc	364618.5	15.4	32.6	106568.5
+4	clients	C	read	16	SQLite	852851.0	6.8	10.4	84822.7
+4	clients	C	read	32	DataArc	373092.5	15.3	22.7	312028.3
+4	clients	C	read	32	SQLite	873381.0	6.8	10.5	180226.7
+4	clients	C	insert	1	DataArc	1940.0	486.9	886.2	67727.5
+4	clients	C	insert	1	SQLite	2004.0	474.9	754.9	1629.0
+4	clients	C	insert	2	DataArc	2384.5	777.8	5462.5	28407.0
+4	clients	C	insert	2	SQLite	2013.0	464.1	768.7	1090819.7
+4	clients	C	insert	4	DataArc	2754.5	533.9	18527.3	84940.2
+4	clients	C	insert	4	SQLite	1994.0	466.3	773.6	2160635.9
+4	clients	C	insert	8	DataArc	2981.0	575.0	33890.1	103414.9
+4	clients	C	insert	8	SQLite	1870.0	545.9	852.4	2597328.1
+4	clients	C	insert	16	DataArc	2856.0	556.6	77139.9	181491.3
+4	clients	C	insert	16	SQLite	1956.5	499.2	929.9	3174832.0
+4	clients	C	insert	32	DataArc	2972.5	574.3	128742.4	271120.9
+4	clients	C	insert	32	SQLite	1974.5	488.1	1036.7	4671311.2
+4	clients	C	update	1	DataArc	1946.5	481.1	749.1	3082.3
+4	clients	C	update	1	SQLite	1756.0	481.3	778.8	86136.3
+4	clients	C	update	2	DataArc	2096.0	911.8	1448.9	4712.5
+4	clients	C	update	2	SQLite	1735.0	518.1	870.9	759928.2
+4	clients	C	update	4	DataArc	3782.5	951.9	5291.9	21722.9
+4	clients	C	update	4	SQLite	1753.0	515.6	859.4	1736005.6
+4	clients	C	update	8	DataArc	4262.0	1413.0	9892.1	22642.4
+4	clients	C	update	8	SQLite	1734.0	531.8	1717.3	2277284.8
+4	clients	C	update	16	DataArc	4717.5	2450.4	18923.9	41154.3
+4	clients	C	update	16	SQLite	1787.5	520.7	2553.3	3141539.2
+4	clients	C	update	32	DataArc	4337.5	5952.2	40835.9	92509.3
+4	clients	C	update	32	SQLite	1693.5	550.1	111665.5	4893186.0
+4	clients	C	transfer	1	DataArc	1889.0	510.2	789.2	3869.7
+4	clients	C	transfer	1	SQLite	1488.0	469.9	820.5	59413.6
+4	clients	C	transfer	2	DataArc	1912.0	975.8	2747.2	6302.8
+4	clients	C	transfer	2	SQLite	1521.5	542.3	2884.2	265230.8
+4	clients	C	transfer	4	DataArc	3486.5	1122.9	1701.3	4166.4
+4	clients	C	transfer	4	SQLite	1632.5	529.8	6062.7	2055138.3
+4	clients	C	transfer	8	DataArc	5777.5	1275.4	3545.6	11295.5
+4	clients	C	transfer	8	SQLite	1619.0	525.1	12867.5	2489167.1
+4	clients	C	transfer	16	DataArc	6300.5	2174.8	9114.2	96813.1
+4	clients	C	transfer	16	SQLite	1604.0	530.9	76544.0	2614655.2
+4	clients	C	transfer	32	DataArc	6524.5	4694.3	17576.4	37739.8
+4	clients	C	transfer	32	SQLite	1564.0	533.2	763804.7	3611427.8
+4	clients	C	mixed	1	DataArc	14246.5	13.6	715.6	1117.4
+4	clients	C	mixed	1	SQLite	15669.0	5.4	582.9	82528.6
+4	clients	C	mixed	2	DataArc	20819.0	14.0	1024.3	2304.7
+4	clients	C	mixed	2	SQLite	16273.5	12.2	575.4	545781.0
+4	clients	C	mixed	4	DataArc	34079.0	14.9	1223.8	4436.9
+4	clients	C	mixed	4	SQLite	15808.5	12.4	582.2	1743505.4
+4	clients	C	mixed	8	DataArc	56892.5	15.2	1798.1	7633.1
+4	clients	C	mixed	8	SQLite	14741.0	12.4	623.6	2190219.6
+4	clients	C	mixed	16	DataArc	67598.5	16.1	4019.9	13860.0
+4	clients	C	mixed	16	SQLite	14768.0	12.4	624.7	2498785.5
+4	clients	C	mixed	32	DataArc	63956.0	16.6	9156.4	31331.8
+4	clients	C	mixed	32	SQLite	13491.0	12.8	700.0	3057481.9
+4	queries	V	SQLite 3.50.4
+4	queries	T	Loading and changing	Load 100,000 rows	DataArc	398.02200
+4	queries	T	Loading and changing	Load 100,000 rows	SQLite	64.48670
+4	queries	T	Loading and changing	Load 2 million rows	DataArc	9479.07310
+4	queries	T	Loading and changing	Load 2 million rows	SQLite	1945.58400
+4	queries	T	Loading and changing	Create an index on numbers	DataArc	694.55910
+4	queries	T	Loading and changing	Create an index on numbers	SQLite	1900.68940
+4	queries	T	Loading and changing	Create an index on text	DataArc	684.15820
+4	queries	T	Loading and changing	Create an index on text	SQLite	2466.90390
+4	queries	S	sales	DataArc	221962240
+4	queries	S	sales	SQLite	129556480
+4	queries	T	Scans	Count all rows	DataArc	1.01450 0.81620 0.80830 0.76310 0.83110 0.73220 0.81770 0.75130 0.84610 0.81330 1.02330 0.83370 0.87020 0.90390 0.74300
+4	queries	T	Scans	Count all rows	SQLite	0.59520 0.52160 0.32510 0.25730 0.23200 0.29980 0.25570 0.24020 0.23300 0.23060 0.23430 0.22940 0.22820 0.22860 0.22890
+4	queries	T	Scans	Count with a filter	DataArc	7.90840 7.82950 7.89570 7.76560 7.73630 7.83390 7.84810 7.78540 7.58910 7.70050 7.49190 7.68190 7.64490 7.69440 7.58100
+4	queries	T	Scans	Count with a filter	SQLite	149.46160 147.81990 138.03250 148.45240 147.68190 147.48870 150.05980
+4	queries	T	Scans	Sum of a product	DataArc	7.96990 8.11720 8.49740 8.27420 8.13780 8.60560 8.81040 8.40480 8.23670 8.47170 8.39660 8.54040 9.07310 8.79200 8.19020
+4	queries	T	Scans	Sum of a product	SQLite	173.14090 171.73890 172.08430 173.32790 169.60530 169.31480
+4	queries	T	Scans	Six aggregates	DataArc	8.68990 8.36920 8.17540 8.41940 8.36180 8.22630 8.25900 8.36650 8.47460 8.55390 8.33610 8.39540 8.35700 8.61490 8.63570
+4	queries	T	Scans	Six aggregates	SQLite	324.36190 330.87330 332.81890 334.38550
+4	queries	T	Scans	Conditional sums	DataArc	14.55270 14.35640 14.97790 14.29180 14.54490 14.19840 14.60170 14.63930 14.25750 14.28180 14.26890 14.32000 14.41500 14.12400 14.30340
+4	queries	T	Scans	Conditional sums	SQLite	235.01330 222.43830 233.97050 233.20680 231.86820
+4	queries	T	Scans	Read every row out	DataArc	445.49330 452.36630 449.37020
+4	queries	T	Scans	Read every row out	SQLite	676.38960 677.32820
+4	queries	T	Grouping	Group by 10 groups	DataArc	11.12990 11.14580 10.70550 10.83250 11.03340 10.22470 10.85260 10.71460 9.98180 10.29220 11.16510 10.29260 10.18720 10.01080 10.12430
+4	queries	T	Grouping	Group by 10 groups	SQLite	1459.76670
+4	queries	T	Grouping	Group by two columns	DataArc	12.17300 12.79400 12.14330 11.80000 12.00190 12.15420 12.29910 12.02950 12.24130 12.82880 11.84100 11.47060 12.47470 12.09100 12.07840
+4	queries	T	Grouping	Group by two columns	SQLite	1709.91920
+4	queries	T	Grouping	Group by many groups	DataArc	104.66070 94.04050 91.52800 91.93930 91.69660 104.35670 93.26850 95.20650 94.88080 93.45330 92.95240
+4	queries	T	Grouping	Group by many groups	SQLite	1516.16160
+4	queries	T	Grouping	Group by a text column	DataArc	21.42700 21.49680 21.05430 21.39430 20.94390 21.21450 21.12580 20.83190 20.65760 21.13810 20.90710 20.61250 21.29950 20.70840 21.16910
+4	queries	T	Grouping	Group by a text column	SQLite	2144.09920
+4	queries	T	Grouping	HAVING	DataArc	69.83130 69.50230 71.82920 69.27150 69.56980 69.43410 69.17240 68.95940 69.49120 68.22260 70.39840 69.70070 72.67060 71.36510 69.12770
+4	queries	T	Grouping	HAVING	SQLite	112.86710 108.10490 107.13640 107.06500 106.87970 108.05050 107.36490 107.90640 109.07770 108.52210
+4	queries	T	Grouping	Count distinct numbers	DataArc	199.69370 196.47440 193.02760 194.14830 209.99120 206.82340
+4	queries	T	Grouping	Count distinct numbers	SQLite	30.25310 30.19460 30.41940 30.36550 30.14640 30.33720 30.97330 29.83520 30.15530 30.19090 30.41220 30.36850 30.03130 30.06810 30.27230
+4	queries	T	Grouping	Count distinct texts	DataArc	28.25560 27.24650 28.16610 28.23130 27.22940 27.21220 27.19470 27.39500 27.99490 28.04300 35.09280 26.91460 26.66510 26.83090 26.92960
+4	queries	T	Grouping	Count distinct texts	SQLite	754.99150 756.80520
+4	queries	T	Joins	Join and group	DataArc	37.34110 32.90060 32.53680 32.02360 33.64510 32.10810 31.25670 32.14650 33.61440 32.01220 32.07080 31.68020 31.46880 31.71320 31.94110
+4	queries	T	Joins	Join and group	SQLite	2603.76320
+4	queries	T	Joins	Join three tables	DataArc	57.80530 57.04510 58.36280 57.69840 57.80720 55.31040 55.47950 56.64570 55.79350 54.66990 55.46220 55.01220 55.56040 54.91280 55.95190
+4	queries	T	Joins	Join three tables	SQLite	4867.00430
+4	queries	T	Joins	Join with a narrow filter	DataArc	6.07760 1.20790 1.06130 1.07480 1.08370 1.04790 1.13270 1.14760 1.14750 1.04610 1.07050 1.34160 1.11650 1.12510 1.11740
+4	queries	T	Joins	Join with a narrow filter	SQLite	9.04580 8.64470 8.63120 8.30520 8.59420 8.55360 8.54580 8.63940 8.21270 8.61430 8.99850 8.74780 8.53620 8.20250 8.67400
+4	queries	T	Joins	Left join	DataArc	10.08820 10.28870 10.17000 10.36750 10.47630 11.03920 10.36670 10.90860 10.65730 10.54340 10.68440 10.18210 10.53670 10.44250 10.04190
+4	queries	T	Joins	Left join	SQLite	1509.35050
+4	queries	T	Joins	Join the table to itself	DataArc	113.20630 121.57770 125.40450 121.92940 118.92790 116.41940 116.37050 117.69570 117.28120
+4	queries	T	Joins	Join the table to itself	SQLite	302.11950 294.61590 300.29890 302.86240
+4	queries	T	Subqueries and sets	NOT EXISTS	DataArc	14.67940 14.96480 14.80920 14.46180 14.78570 14.42080 14.14280 14.50080 14.15360 14.15770 14.24470 14.16360 14.27630 13.86790 14.49800
+4	queries	T	Subqueries and sets	NOT EXISTS	SQLite	659.48080 634.39810
+4	queries	T	Subqueries and sets	IN with a subquery	DataArc	10.64690 10.53890 11.49980 10.48640 10.68370 10.79380 10.66620 10.73290 10.15160 10.41560 10.29510 10.25760 10.07760 10.75740 10.60880
+4	queries	T	Subqueries and sets	IN with a subquery	SQLite	151.05920 150.86230 152.68910 151.88110 150.95900 152.79290 152.92690
+4	queries	T	Subqueries and sets	Correlated subquery	DataArc	192.30980 184.85410 182.02460 183.32460 183.85950 185.76820
+4	queries	T	Subqueries and sets	Correlated subquery	SQLite	32310.83520
+4	queries	T	Subqueries and sets	WITH used twice	DataArc	18.76540 18.40040 18.79760 18.80250 18.46150 18.93890 18.39710 18.50330 18.32370 18.26510 18.23500 18.18750 18.01230 18.40330 18.82970
+4	queries	T	Subqueries and sets	WITH used twice	SQLite	1877.41880
+4	queries	T	Subqueries and sets	UNION	DataArc	28.04630 29.62170 27.94260 27.41780 28.08580 27.76870 27.42990 27.65620 27.50330 27.04160 27.82360 27.73360 27.48310 27.91230 28.02670
+4	queries	T	Subqueries and sets	UNION	SQLite	354.12550 354.22650 354.96680
+4	queries	T	Subqueries and sets	EXCEPT	DataArc	184.60140 184.49100 188.61700 208.34830 179.07580 168.84980
+4	queries	T	Subqueries and sets	EXCEPT	SQLite	611.41750 606.86930
+4	queries	T	Sorting	Sort and keep 100	DataArc	50.80660 45.94540 48.82150 45.75710 43.82030 43.23700 49.12740 43.26900 44.73940 46.79390 44.82640 45.00790 46.15700 45.62900 48.76630
+4	queries	T	Sorting	Sort and keep 100	SQLite	200.79390 191.07780 196.38870 190.01860 196.49770 189.97100
+4	queries	T	Sorting	Sort all rows	DataArc	255.74800 253.03610 258.02790 268.69930
+4	queries	T	Sorting	Sort all rows	SQLite	2465.43940
+4	queries	T	Sorting	Sort all rows by text	DataArc	549.40990 550.51040
+4	queries	T	Sorting	Sort all rows by text	SQLite	2383.45280
+4	queries	T	Window functions	Running total	DataArc	387.89220 391.37790 382.27120
+4	queries	T	Window functions	Running total	SQLite	4202.61450
+4	queries	T	Window functions	Top 3 per customer	DataArc	358.93800 348.35590 348.59270
+4	queries	T	Window functions	Top 3 per customer	SQLite	3647.36020
+4	queries	T	Window functions	Difference to the row before	DataArc	315.22570 332.13850 322.49360 319.90390
+4	queries	T	Window functions	Difference to the row before	SQLite	2636.26640
+4	queries	T	Window functions	Moving average	DataArc	231.96270 232.94100 229.98120 232.92020 244.72000
+4	queries	T	Window functions	Moving average	SQLite	1342.23060
+4	queries	T	Text	LIKE '%99%'	DataArc	15.50070 16.09330 15.58240 15.43080 15.58890 15.36750 15.50020 15.39130 15.11150 14.89180 14.72070 15.47120 15.56290 15.21630 15.67650
+4	queries	T	Text	LIKE '%99%'	SQLite	184.54830 182.48230 182.46270 183.48150 188.45860 186.36210
+4	queries	T	Text	LIKE 'tag12%'	DataArc	10.95040 10.85050 10.63150 10.81720 10.85120 10.60750 11.51450 11.12090 11.80870 10.71340 11.18790 10.78260 12.35580 10.70660 10.40660
+4	queries	T	Text	LIKE 'tag12%'	SQLite	166.22290 165.23860 165.36170 167.47930 167.16510 165.94830 167.32130
+4	queries	T	Text	Text functions	DataArc	362.39030 386.13940 396.63350
+4	queries	T	Text	Text functions	SQLite	547.42610 538.24860
+4	queries	T	Small lookups	One row by primary key	DataArc	0.01436
+4	queries	T	Small lookups	One row by primary key	SQLite	0.00509
+4	queries	T	Small lookups	One row by primary key	DataArc	0.01410
+4	queries	T	Small lookups	One row by primary key	SQLite	0.00511
+4	queries	T	Small lookups	One row by primary key	DataArc	0.01415
+4	queries	T	Small lookups	One row by primary key	SQLite	0.00509
+4	queries	T	Small lookups	20 rows by index	DataArc	0.02864
+4	queries	T	Small lookups	20 rows by index	SQLite	0.02146
+4	queries	T	Small lookups	20 rows by index	DataArc	0.02582
+4	queries	T	Small lookups	20 rows by index	SQLite	0.02163
+4	queries	T	Small lookups	20 rows by index	DataArc	0.02463
+4	queries	T	Small lookups	20 rows by index	SQLite	0.02179
+4	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11879
+4	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03166
+4	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11873
+4	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03126
+4	queries	T	Small lookups	Join 20 rows to two tables	DataArc	0.11965
+4	queries	T	Small lookups	Join 20 rows to two tables	SQLite	0.03042
+4	queries	T	Small lookups	1,000 rows by key range	DataArc	0.06619
+4	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08293
+4	queries	T	Small lookups	1,000 rows by key range	DataArc	0.04861
+4	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08512
+4	queries	T	Small lookups	1,000 rows by key range	DataArc	0.04952
+4	queries	T	Small lookups	1,000 rows by key range	SQLite	0.08174
+4	queries	T	Loading and changing	Insert a tenth, foreign key	DataArc	206.33690
+4	queries	T	Loading and changing	Insert a tenth, foreign key	SQLite	149.03230
+4	queries	T	Loading and changing	Copy the table	DataArc	1265.14430
+4	queries	T	Loading and changing	Copy the table	SQLite	1377.83000
+4	queries	T	Loading and changing	Update a tenth of the rows	DataArc	1314.91250
+4	queries	T	Loading and changing	Update a tenth of the rows	SQLite	901.83580
+4	queries	T	Loading and changing	Update an indexed column	DataArc	1165.67270
+4	queries	T	Loading and changing	Update an indexed column	SQLite	1579.86730
+4	queries	T	Loading and changing	Delete a tenth of the rows	DataArc	331.98280
+4	queries	T	Loading and changing	Delete a tenth of the rows	SQLite	1398.31280
+4	queries	T	Loading and changing	Add a column	DataArc	1689.31800
+4	queries	T	Loading and changing	Add a column	SQLite	1.19780
+4	queries	T	Loading and changing	Drop a column	DataArc	1608.77580
+4	queries	T	Loading and changing	Drop a column	SQLite	1220.87040
