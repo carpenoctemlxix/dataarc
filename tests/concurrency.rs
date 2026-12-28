@@ -289,3 +289,99 @@ fn many_writers_small_pool() {
         s.run("VACUUM; CHECKPOINT").unwrap();
     });
 }
+
+/// Sessions add references while others remove what they refer to. Whatever the order, no
+/// reference may be left without its row.
+#[test]
+fn foreign_keys_hold_under_races() {
+    for (action, index) in [("NO ACTION", true), ("CASCADE", true), ("CASCADE", false), ("SET NULL", false)] {
+        with_db(small(), |e, s| {
+            s.run("CREATE TABLE p (id INT PRIMARY KEY, v INT); INSERT INTO p SELECT value, 0 FROM generate_series(0, 19)").unwrap();
+            s.run(&format!("CREATE TABLE c (id INT IDENTITY PRIMARY KEY, pid INT REFERENCES p ON DELETE {action} ON UPDATE CASCADE, v INT)")).unwrap();
+            if index {
+                s.run("CREATE INDEX cp ON c (pid)").unwrap();
+            }
+            let (added, removed) = (AtomicUsize::new(0), AtomicUsize::new(0));
+            let end = Instant::now() + Duration::from_millis(1500);
+            threads(6, |i| {
+                let mut s = open(e);
+                let mut r = Rng(i as u64 * 77 + 5);
+                if i % 3 == 2 {
+                    s.run("SET TRANSACTION ISOLATION LEVEL SNAPSHOT").unwrap();
+                }
+                while Instant::now() < end {
+                    let (a, b) = (r.below(20), r.below(20));
+                    let (sql, count) = match r.below(8) {
+                        0..=2 => (format!("INSERT INTO c (pid, v) VALUES ({a}, 1), ({b}, 2)"), &added),
+                        3 => (format!("UPDATE c SET pid = {a} WHERE pid = {b}"), &added),
+                        4 => (format!("UPDATE c SET v = v + 1 WHERE pid = {b}; UPDATE p SET v = v + 1 WHERE id = {a}"), &added),
+                        5 => (format!("DELETE FROM p WHERE id = {a}"), &removed),
+                        6 => (format!("DELETE FROM c WHERE pid = {a}; DELETE FROM p WHERE id = {a}"), &removed),
+                        _ => (format!("INSERT INTO p VALUES ({a}, 0)"), &added),
+                    };
+                    let whole = r.below(2) == 0;
+                    let run = |s: &mut dataarc_engine::session::Session, sql: &str| match s.run(sql) {
+                        Ok(_) => true,
+                        Err(e) => {
+                            assert!(matches!(e.kind, ErrKind::Constraint | ErrKind::Deadlock | ErrKind::Conflict), "{sql}: {e}");
+                            false
+                        }
+                    };
+                    if whole {
+                        s.run("BEGIN").unwrap();
+                    }
+                    if run(&mut s, &sql) {
+                        count.fetch_add(1, Relaxed);
+                    }
+                    // A deadlock or conflict has already ended the transaction.
+                    if whole && s.in_transaction() {
+                        s.run(if r.below(4) == 0 { "ROLLBACK" } else { "COMMIT" }).unwrap();
+                    }
+                }
+            });
+            assert!(added.load(Relaxed) > 20 && removed.load(Relaxed) > 5, "{added:?} {removed:?}");
+            assert_eq!(one(s, "SELECT COUNT(*) FROM c LEFT JOIN p ON p.id = c.pid WHERE p.id IS NULL AND c.pid IS NOT NULL"), "0", "{action}");
+        });
+    }
+}
+
+#[test]
+fn alter_against_dml() {
+    with_db(small(), |e, s| {
+        s.run("CREATE TABLE t (id INT IDENTITY PRIMARY KEY, a INT); INSERT INTO t (a) SELECT 1 FROM generate_series(1, 500)").unwrap();
+        s.run("CREATE VIEW w AS SELECT id, a FROM t WHERE a = 1").unwrap();
+        let (stop, added) = (AtomicBool::new(false), AtomicUsize::new(500));
+        threads(5, |i| {
+            let mut s = open(e);
+            if i == 0 {
+                let _stop = StopAtEnd(&stop);
+                for k in 0..40 {
+                    s.run(&format!("ALTER TABLE t ADD x{k} INT NOT NULL DEFAULT {k}")).unwrap();
+                    assert_eq!(one(&mut s, &format!("SELECT COUNT(*) FROM t WHERE x{k} <> {k}")), "0");
+                    s.run(&format!("ALTER TABLE t DROP COLUMN x{k}; ALTER TABLE t RENAME COLUMN a TO b; BEGIN; ALTER TABLE t ADD z INT; ROLLBACK; ALTER TABLE t RENAME COLUMN b TO a")).unwrap();
+                }
+                return;
+            }
+            if i > 2 {
+                s.run("SET TRANSACTION ISOLATION LEVEL SNAPSHOT").unwrap();
+            }
+            let mut last = 0;
+            while !stop.load(Relaxed) {
+                // Between the renames the column has another name for a moment.
+                match s.run("INSERT INTO t (a) VALUES (1), (1)") {
+                    Ok(_) => { added.fetch_add(2, Relaxed); }
+                    Err(e) => assert!(e.kind == ErrKind::Bind, "{e}"),
+                }
+                match s.query("SELECT COUNT(*) FROM w") {
+                    Ok(v) => {
+                        let dataarc_engine::types::Value::Int(n) = v[0][0] else { panic!() };
+                        assert!(n >= last && n >= 500, "rows went missing: {n} after {last}");
+                        last = n;
+                    }
+                    Err(e) => assert!(e.kind == ErrKind::Bind, "{e}"),
+                }
+            }
+        });
+        assert_eq!(one(s, "SELECT COUNT(*), COUNT(DISTINCT id) FROM t"), format!("{0}|{0}", added.load(Relaxed)));
+    });
+}

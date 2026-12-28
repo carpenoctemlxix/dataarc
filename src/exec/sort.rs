@@ -9,7 +9,7 @@ use crate::util::*;
 use std::sync::Arc;
 
 /// Row numbers in sorted order. Ties keep their input order.
-fn order(b: &Batch, keys: &[(Ex, bool)], cx: &Cx) -> Result<Vec<u32>> {
+pub fn order(b: &Batch, keys: &[(Ex, bool)], cx: &Cx) -> Result<Vec<u32>> {
     if b.len >= u32::MAX as usize {
         return err!(Data, "too many rows to sort");
     }

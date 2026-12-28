@@ -52,6 +52,9 @@ fn child_worker() {
     let Some(dir) = std::env::var_os("DATAARC_CRASH_DIR") else { return };
     let checkpoint_bytes = std::env::var("DATAARC_CRASH_CHECKPOINT").unwrap().parse().unwrap();
     let e = Engine::with_options(Path::new(&dir), Options { checkpoint_bytes, pool_bytes: 512 << 10, ..small() }).unwrap();
+    if std::env::var_os("DATAARC_CRASH_ALTER").is_some() {
+        return on_big_stack(|| alter_forever(&mut open(&e)));
+    }
     std::thread::scope(|x| {
         for w in 0..WRITERS {
             let e = e.clone();
@@ -82,7 +85,10 @@ fn child_worker() {
 
 /// Runs the child for a while, kills it and returns the last acknowledged commit per writer.
 fn run_and_kill(dir: &Path, ms: u64, checkpoint: u64) -> BTreeMap<usize, u64> {
-    let mut c = Command::new(std::env::current_exe().unwrap())
+    kill_after(Command::new(std::env::current_exe().unwrap()), dir, ms, checkpoint)
+}
+fn kill_after(mut c: Command, dir: &Path, ms: u64, checkpoint: u64) -> BTreeMap<usize, u64> {
+    let mut c = c
         .args(["--exact", "child_worker", "--nocapture"])
         .env("DATAARC_CRASH_DIR", dir)
         .env("DATAARC_CRASH_CHECKPOINT", checkpoint.to_string())
@@ -288,4 +294,52 @@ fn crash_during_recovery() {
         c.wait().unwrap();
     }
     verify(&dir.0, &acked);
+}
+
+/// Rewrites a table over and over. After change `n`, the only extra column is `x<n>`, and
+/// every row holds `n` in it.
+fn alter_forever(s: &mut Session) {
+    let mut n: u64 = one(s, "SELECT n FROM tip WHERE w = 0").parse().unwrap();
+    loop {
+        n += 1;
+        s.run(&format!("BEGIN; ALTER TABLE wide ADD x{n} INT NOT NULL DEFAULT {n}, DROP COLUMN x{}; UPDATE tip SET n = {n} WHERE w = 0; COMMIT", n - 1)).unwrap();
+        println!("ack 0 {n}");
+        s.run("BEGIN; ALTER TABLE wide RENAME TO gone; ALTER TABLE gone ADD y INT; ROLLBACK").unwrap();
+    }
+}
+
+#[test]
+fn killed_while_altering() {
+    let dir = Dir::new();
+    create(&dir.0);
+    on_big_stack(|| {
+        let e = Engine::with_options(&dir.0, small()).unwrap();
+        let mut s = open(&e);
+        s.run("CREATE TABLE wide (id INT PRIMARY KEY, pad TEXT, x0 INT, k INT REFERENCES tip (w)); CREATE INDEX wk ON wide (k, id)").unwrap();
+        s.run("INSERT INTO wide SELECT value, REPEAT('q', value % 300), 0, value % 4 FROM generate_series(1, 3000)").unwrap();
+        s.run("CREATE VIEW v AS SELECT id, k FROM wide WHERE k = 1").unwrap();
+        drop(s);
+        e.close();
+    });
+    for round in 0..5u64 {
+        let mut c = Command::new(std::env::current_exe().unwrap());
+        c.env("DATAARC_CRASH_ALTER", "1");
+        let acked = kill_after(c, &dir.0, 700 + round * 130, if round % 2 == 0 { 1 << 20 } else { 64 << 20 });
+        on_big_stack(|| {
+            let e = Engine::with_options(&dir.0, small()).unwrap();
+            let mut s = open(&e);
+            check(&s);
+            let n: u64 = one(&mut s, "SELECT n FROM tip WHERE w = 0").parse().unwrap();
+            assert!(n >= acked.get(&0).copied().unwrap_or(0));
+            assert_eq!(one(&mut s, &format!("SELECT COUNT(*), MIN(x{n}), MAX(x{n}), SUM(LENGTH(pad)) FROM wide")), format!("3000|{n}|{n}|448500"));
+            assert_eq!(one(&mut s, "SELECT COUNT(*) FROM v"), "750");
+            assert_eq!(s.database().unwrap().tables().iter().find(|t| t.def.name == "wide").unwrap().def.cols.len(), 4);
+            fails(&mut s, "DELETE FROM tip WHERE w = 1");
+            // Files of rewrites that did not make it are gone.
+            let files = files(&dir.0, "rel").len();
+            assert_eq!(files, 1 + 2 + 2 + 1 + 2 + 3, "leftover files");
+            drop(s);
+            e.close();
+        });
+    }
 }

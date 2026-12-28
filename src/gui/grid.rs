@@ -24,7 +24,7 @@ pub struct Grid {
 const SHOWN: usize = 300;
 
 fn numeric(t: DataType) -> bool {
-    t.is_int() || t == DataType::Float
+    t.is_num()
 }
 
 impl Grid {

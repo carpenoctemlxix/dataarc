@@ -171,7 +171,7 @@ fn print(r: StatementResult) {
                     *w = (*w).max(text(b.cols[c].get(i), q.columns[c].1).chars().count()).min(60);
                 }
             }
-            let right = |ty: DataType| ty.is_int() || ty == DataType::Float;
+            let right = |ty: DataType| ty.is_num();
             for (c, w) in q.columns.iter().zip(&width) {
                 if right(c.1) { write!(out, " {:>w$} ", c.0, w = *w)? } else { write!(out, " {:<w$} ", c.0, w = *w)? }
             }

@@ -1,6 +1,8 @@
 //! Background threads. The window never waits for the engine.
 
 use super::win::{PostMessageW, H};
+use super::draw::Icon;
+use dataarc_engine::ddl;
 use dataarc_engine::engine::Engine;
 use dataarc_engine::util::ErrKind;
 use dataarc_engine::session::{Outcome, ResultSet, Session, StatementResult, STACK};
@@ -18,12 +20,18 @@ pub struct ColumnInfo {
     pub detail: String,
     pub key: bool,
 }
+/// An index or constraint.
 pub struct IndexInfo {
+    pub icon: Icon,
     pub name: String,
     pub detail: String,
 }
+/// A table or view.
 pub struct TableInfo {
     pub name: String,
+    pub view: bool,
+    /// Why the columns are not known.
+    pub error: Option<String>,
     pub cols: Vec<ColumnInfo>,
     pub indexes: Vec<IndexInfo>,
     pub script: String,
@@ -84,47 +92,40 @@ pub fn explorer(engine: Arc<Engine>, to: Notify) -> Sender<BTreeSet<String>> {
     tx
 }
 
-pub fn quote(name: &str) -> String {
-    if name.contains(']') { format!("\"{}\"", name.replace('"', "\"\"")) } else { format!("[{name}]") }
-}
-
 fn tables(engine: &Engine, db: &str) -> Result<Vec<TableInfo>, String> {
     let db = engine.database(db).map_err(|e| e.msg)?;
-    let mut out: Vec<TableInfo> = db
-        .tables()
-        .iter()
-        .map(|t| {
-            let d = &t.def;
-            let list = |cols: &[usize]| cols.iter().map(|&c| quote(&d.cols[c].name)).collect::<Vec<_>>().join(", ");
-            let primary = t.indexes.iter().find(|i| i.def.primary);
-            let mut lines = Vec::new();
-            let mut cols = Vec::new();
-            for (i, c) in d.cols.iter().enumerate() {
-                let key = primary.is_some_and(|p| p.def.cols.contains(&i));
-                let null = if c.not_null { "NOT NULL" } else { "NULL" };
-                cols.push(ColumnInfo { name: c.name.clone(), detail: format!("{}, {}", c.ty.name(), null.to_lowercase()), key });
-                let id = if c.identity { " IDENTITY" } else { "" };
-                let def = c.default.as_ref().map_or(String::new(), |d| format!(" DEFAULT {d}"));
-                lines.push(format!("    {} {}{id} {null}{def}", quote(&c.name), c.ty.name()));
-            }
-            if let Some(p) = primary {
-                lines.push(format!("    PRIMARY KEY ({})", list(&p.def.cols)));
-            }
-            let mut script = format!("CREATE TABLE {} (\n{}\n);", quote(&d.name), lines.join(",\n"));
-            let mut indexes = Vec::new();
-            for i in &t.indexes {
-                let kind = if i.def.primary { "primary key" } else if i.def.unique { "unique" } else { "index" };
-                let names = i.def.cols.iter().map(|&c| &d.cols[c].name[..]).collect::<Vec<_>>().join(", ");
-                indexes.push(IndexInfo { name: i.def.name.clone(), detail: format!("{kind} on {names}") });
-                if !i.def.primary {
-                    let u = if i.def.unique { "UNIQUE " } else { "" };
-                    script += &format!("\nCREATE {u}INDEX {} ON {} ({});", quote(&i.def.name), quote(&d.name), list(&i.def.cols));
-                }
-            }
-            TableInfo { name: d.name.clone(), cols, indexes, script }
-        })
-        .collect();
-    out.sort_by_key(|t| t.name.to_lowercase());
+    let mut out = Vec::new();
+    for t in db.tables() {
+        let d = &t.def;
+        let list = |cols: &[usize]| cols.iter().map(|&c| &d.cols[c].name[..]).collect::<Vec<_>>().join(", ");
+        let primary = t.indexes.iter().find(|i| i.def.primary);
+        let cols = d.cols.iter().enumerate().map(|(i, c)| ColumnInfo {
+            name: c.name.clone(),
+            detail: format!("{}, {}", c.ty.name(), if c.not_null { "not null" } else { "null" }),
+            key: primary.is_some_and(|p| p.def.cols.contains(&i)),
+        });
+        let mut indexes = Vec::new();
+        for i in &t.indexes {
+            let kind = if i.def.primary { "primary key" } else if i.def.unique { "unique" } else { "index" };
+            indexes.push(IndexInfo { icon: Icon::Index, name: i.def.name.clone(), detail: format!("{kind} on {}", list(&i.def.cols)) });
+        }
+        for f in &d.foreign {
+            indexes.push(IndexInfo { icon: Icon::Link, name: f.name.clone(), detail: format!("{} to {} ({})", list(&f.cols), f.parent, f.parent_cols.join(", ")) });
+        }
+        for c in &d.checks {
+            let one_line = c.text.split_whitespace().collect::<Vec<_>>().join(" ");
+            indexes.push(IndexInfo { icon: Icon::Check, name: c.name.clone(), detail: format!("check {one_line}") });
+        }
+        out.push(TableInfo { name: d.name.clone(), view: false, error: None, cols: cols.collect(), indexes, script: ddl::table_script(&t) });
+    }
+    for v in db.views() {
+        let (cols, error) = match ddl::view_columns(&db, &v) {
+            Ok(c) => (c, None),
+            Err(e) => (vec![], Some(e.msg)),
+        };
+        let cols = cols.into_iter().map(|(name, ty)| ColumnInfo { name, detail: ty.name(), key: false }).collect();
+        out.push(TableInfo { name: v.name.clone(), view: true, error, cols, indexes: vec![], script: ddl::view_script(&v) });
+    }
     Ok(out)
 }
 

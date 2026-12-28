@@ -1,5 +1,7 @@
 //! One database: catalog, transactions over tables, checkpoints, recovery and vacuum.
 
+use crate::exec::expr::Ex;
+use crate::sql::ast::RefAction;
 use crate::storage::btree::{self, BTree, Entries, InsertStop, KeyState};
 use crate::storage::buffer::{read_at, tag_of, write_at, BufferPool, RelFile};
 use crate::storage::heap::{self, Heap, RowLayout, RowState, Store, Tid, Writer};
@@ -11,7 +13,7 @@ use crate::util::*;
 use std::fs::{File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, AtomicUsize, Ordering::*};
-use std::sync::{Arc, Condvar, Mutex, RwLock};
+use std::sync::{Arc, Condvar, Mutex, OnceLock, RwLock};
 use std::time::Duration;
 
 // ---------------------------------------------------------------- definitions
@@ -39,6 +41,73 @@ pub struct TableDef {
     pub rel: u32,
     pub cols: Vec<ColumnDef>,
     pub indexes: Vec<IndexDef>,
+    pub checks: Vec<CheckDef>,
+    pub foreign: Vec<ForeignDef>,
+}
+#[derive(Clone, Debug)]
+pub struct CheckDef {
+    pub name: String,
+    /// SQL text of the condition.
+    pub text: String,
+}
+/// A foreign key, stored with the table that holds the references.
+#[derive(Clone, Debug)]
+pub struct ForeignDef {
+    pub name: String,
+    pub cols: Vec<usize>,
+    pub parent: String,
+    pub parent_cols: Vec<String>,
+    pub on_delete: RefAction,
+    pub on_update: RefAction,
+}
+pub struct View {
+    pub name: String,
+    /// Names given in CREATE VIEW. If empty, those of the query apply.
+    pub cols: Vec<String>,
+    pub text: String,
+    cat_tid: Tid,
+}
+impl View {
+    /// A view that is not in the catalog yet.
+    pub fn draft(name: &str, cols: &[String], text: &str) -> View {
+        View { name: name.to_string(), cols: cols.to_vec(), text: text.to_string(), cat_tid: 0 }
+    }
+    fn encode(&self) -> String {
+        let mut s = format!("V{FS}{}{FS}{}", self.name, self.text);
+        self.cols.iter().for_each(|c| s += &format!("{RS}N{FS}{c}"));
+        s
+    }
+    fn decode(s: &str, cat_tid: Tid) -> Option<View> {
+        let mut r = s.split(RS);
+        let (name, text) = r.next()?.strip_prefix('V')?.strip_prefix(FS)?.split_once(FS)?;
+        let cols = r.map(|c| Some(c.strip_prefix('N')?.strip_prefix(FS)?.to_string())).collect::<Option<_>>()?;
+        Some(View { name: name.to_string(), cols, text: text.to_string(), cat_tid })
+    }
+}
+
+/// What a name in a database stands for.
+#[derive(Clone)]
+pub enum Object {
+    Table(Arc<Table>),
+    View(Arc<View>),
+}
+
+fn action_code(a: RefAction) -> char {
+    match a {
+        RefAction::NoAction => 'n',
+        RefAction::Cascade => 'c',
+        RefAction::SetNull => '0',
+        RefAction::SetDefault => 'd',
+    }
+}
+fn parse_action(s: Option<char>) -> Option<RefAction> {
+    [RefAction::NoAction, RefAction::Cascade, RefAction::SetNull, RefAction::SetDefault].into_iter().find(|a| Some(action_code(*a)) == s)
+}
+fn numbers(s: &str) -> Option<Vec<usize>> {
+    s.split(',').map(|c| c.parse().ok()).collect()
+}
+pub fn same_set(a: &[usize], b: &[usize]) -> bool {
+    a.len() == b.len() && a.iter().all(|x| b.contains(x))
 }
 
 const FS: char = '\x1f';
@@ -54,11 +123,22 @@ pub fn parse_type(s: &str) -> Option<DataType> {
         "TEXT" => DataType::Text(None),
         "DATE" => DataType::Date,
         "TIMESTAMP" => DataType::Timestamp,
+        _ if s.starts_with("DECIMAL(") => {
+            let (p, d) = s.strip_prefix("DECIMAL(")?.strip_suffix(')')?.split_once(',')?;
+            let (p, d) = (p.parse().ok()?, d.parse().ok()?);
+            if p == 0 || p > MAX_DIGITS || d > p {
+                return None;
+            }
+            DataType::Decimal(p, d)
+        }
         _ => DataType::Text(Some(s.strip_prefix("VARCHAR(")?.strip_suffix(')')?.parse().ok()?)),
     })
 }
 
 impl TableDef {
+    pub fn layout(&self) -> RowLayout {
+        RowLayout::new(&self.cols.iter().map(|c| (c.ty, !c.not_null)).collect::<Vec<_>>())
+    }
     fn encode(&self) -> String {
         let mut s = format!("T{FS}{}{FS}{}", self.name, self.rel);
         for c in &self.cols {
@@ -71,10 +151,19 @@ impl TableDef {
             let cols: Vec<String> = i.cols.iter().map(|c| c.to_string()).collect();
             s += &format!("{RS}I{FS}{}{FS}{}{FS}{}{FS}{}{FS}{}", i.name, i.rel, i.unique as u8, i.primary as u8, cols.join(","));
         }
+        for c in &self.checks {
+            s += &format!("{RS}K{FS}{}{FS}{}", c.name, c.text);
+        }
+        for f in &self.foreign {
+            let cols: Vec<String> = f.cols.iter().map(|c| c.to_string()).collect();
+            s += &format!("{RS}F{FS}{}{FS}{}{FS}{}{FS}", f.name, f.parent, cols.join(","));
+            s.extend([action_code(f.on_delete), action_code(f.on_update)]);
+            f.parent_cols.iter().for_each(|c| s += &format!("{FS}{c}"));
+        }
         s
     }
     fn decode(s: &str) -> Option<TableDef> {
-        let mut t = TableDef { name: String::new(), rel: 0, cols: vec![], indexes: vec![] };
+        let mut t = TableDef { name: String::new(), rel: 0, cols: vec![], indexes: vec![], checks: vec![], foreign: vec![] };
         for r in s.split(RS) {
             let f: Vec<&str> = r.split(FS).collect();
             match *f.first()? {
@@ -94,8 +183,20 @@ impl TableDef {
                     rel: f.get(2)?.parse().ok()?,
                     unique: *f.get(3)? == "1",
                     primary: *f.get(4)? == "1",
-                    cols: f.get(5)?.split(',').map(|c| c.parse().ok()).collect::<Option<_>>()?,
+                    cols: numbers(f.get(5)?)?,
                 }),
+                "K" => t.checks.push(CheckDef { name: f.get(1)?.to_string(), text: f.get(2)?.to_string() }),
+                "F" => {
+                    let mut acts = f.get(4)?.chars();
+                    t.foreign.push(ForeignDef {
+                        name: f.get(1)?.to_string(),
+                        parent: f.get(2)?.to_string(),
+                        cols: numbers(f.get(3)?)?,
+                        on_delete: parse_action(acts.next())?,
+                        on_update: parse_action(acts.next())?,
+                        parent_cols: f[5..].iter().map(|s| s.to_string()).collect(),
+                    });
+                }
                 _ => return None,
             }
         }
@@ -103,6 +204,22 @@ impl TableDef {
     }
     pub fn col(&self, name: &str) -> Option<usize> {
         self.cols.iter().position(|c| c.name.eq_ignore_ascii_case(name))
+    }
+    /// Positions of distinct columns.
+    pub fn positions(&self, names: &[String]) -> Result<Vec<usize>> {
+        let mut v = Vec::new();
+        for c in names {
+            match self.col(c) {
+                Some(i) if v.contains(&i) => return err!(Bind, "column \"{c}\" is listed twice"),
+                Some(i) => v.push(i),
+                None => return err!(Bind, "column \"{c}\" does not exist in table \"{}\"", self.name),
+            }
+        }
+        Ok(v)
+    }
+    pub fn has_constraint(&self, name: &str) -> bool {
+        let mut all = self.checks.iter().map(|c| &c.name).chain(self.foreign.iter().map(|f| &f.name)).chain(self.indexes.iter().map(|i| &i.name));
+        all.any(|n| n.eq_ignore_ascii_case(name))
     }
 }
 
@@ -125,6 +242,10 @@ pub struct Table {
     pub heap: Arc<Heap>,
     pub indexes: Vec<Arc<Index>>,
     pub shared: Arc<Shared>,
+    /// Bound conditions of the CHECK constraints, once a statement needed them.
+    pub checks: OnceLock<Vec<Ex>>,
+    /// Transaction that last put all rows into new files; 0 if not since the start.
+    since: u64,
     /// Row in the system catalog describing this version.
     cat_tid: Tid,
 }
@@ -150,13 +271,14 @@ impl Table {
         Ok(e)
     }
 
-    fn key_state(&self, ix: &Index, t: Tid, key: &[u8], own: u64) -> Result<KeyState> {
+    /// Whether a row has the given key in the given columns, going by its latest state.
+    pub fn key_state(&self, on: &[usize], t: Tid, key: &[u8], own: u64) -> Result<KeyState> {
         let st = self.heap.state(t, own)?;
         if matches!(st, RowState::Gone) {
             return Ok(KeyState::Free);
         }
         // Vacuum may have reused the slot since the index was read. Compare the key itself.
-        let Ok(cols) = self.heap.read_versions(&[t], &ix.def.cols) else { return Ok(KeyState::Free) };
+        let Ok(cols) = self.heap.read_versions(&[t], on) else { return Ok(KeyState::Free) };
         let mut k = Vec::with_capacity(key.len());
         cols.iter().for_each(|c| encode_key(&mut k, c, 0));
         Ok(match st {
@@ -173,7 +295,7 @@ impl Table {
         for ix in &self.indexes {
             let mut e = self.entries(ix, cols, tids)?;
             e.sort();
-            let check = |t: Tid, k: &[u8]| self.key_state(ix, t, k, own);
+            let check = |t: Tid, k: &[u8]| self.key_state(&ix.def.cols, t, k, own);
             let mut from = 0;
             loop {
                 match ix.tree.insert(&e, from, if ix.def.unique { Some(&check) } else { None })? {
@@ -229,7 +351,7 @@ pub enum Isolation {
 struct Savepoint {
     name: String,
     mark: usize,
-    overlay: FastMap<String, Option<Arc<Table>>>,
+    overlay: FastMap<String, Option<Object>>,
     dropped: usize,
 }
 
@@ -239,8 +361,8 @@ pub struct Txn {
     pub writer: Option<Writer>,
     pub snap: Option<SnapGuard>,
     locks: Vec<(String, LockMode)>,
-    /// Uncommitted schema changes, visible only here. None marks a dropped table.
-    overlay: FastMap<String, Option<Arc<Table>>>,
+    /// Uncommitted schema changes, visible only here. None marks a dropped object.
+    overlay: FastMap<String, Option<Object>>,
     created: Vec<Arc<RelFile>>,
     dropped: Vec<Arc<RelFile>>,
     savepoints: Vec<Savepoint>,
@@ -324,7 +446,8 @@ pub struct Database {
     pub name: String,
     pub dir: PathBuf,
     pub store: Arc<Store>,
-    catalog: RwLock<FastMap<String, Arc<Table>>>,
+    /// Tables and views by lowercase name.
+    catalog: RwLock<FastMap<String, Object>>,
     cat_heap: Arc<Heap>,
     files: Mutex<FastMap<u32, Arc<RelFile>>>,
     next_rel: AtomicU32,
@@ -458,7 +581,7 @@ impl Database {
 
     fn load_catalog(&self) -> Result<()> {
         let snap = self.store.txns.snapshot(None);
-        let mut map: FastMap<String, Arc<Table>> = Default::default();
+        let mut map: FastMap<String, Object> = Default::default();
         let mut used: FastSet<u32> = [CATALOG_REL].into_iter().collect();
         let (mut offs, mut slots) = (Vec::new(), Vec::new());
         // Pages the last checkpoint wrote must still hold something.
@@ -475,13 +598,18 @@ impl Database {
             })?;
             for (i, s) in slots.iter().enumerate() {
                 let Value::Str(text) = defs.get(i) else { continue };
+                let at = heap::tid(pno, *s as usize);
+                if let Some(v) = View::decode(&text, at) {
+                    map.insert(v.name.to_lowercase(), Object::View(Arc::new(v)));
+                    continue;
+                }
                 let Some(def) = TableDef::decode(&text) else {
                     return err!(Corrupt, "damaged catalog entry in database \"{}\"", self.name);
                 };
                 used.insert(def.rel);
                 used.extend(def.indexes.iter().map(|i| i.rel));
-                let t = self.open_table(def, heap::tid(pno, *s as usize), None, true)?;
-                map.insert(t.def.name.to_lowercase(), Arc::new(t));
+                let t = self.open_table(def, at, None, true)?;
+                map.insert(t.def.name.to_lowercase(), Object::Table(Arc::new(t)));
             }
         }
         if recorded > 0 && blank == recorded {
@@ -542,12 +670,14 @@ impl Database {
     /// Opens a table. `from` lends runtime state from the previous version of its definition.
     fn open_table(&self, def: TableDef, cat_tid: Tid, from: Option<&Table>, committed: bool) -> Result<Table> {
         let (heap, shared) = match from {
-            Some(t) => (t.heap.clone(), t.shared.clone()),
-            None => {
-                let cols: Vec<_> = def.cols.iter().map(|c| (c.ty, !c.not_null)).collect();
-                let h = Heap::new(self.store.clone(), self.rel(def.rel, committed)?, RowLayout::new(&cols));
-                (Arc::new(h), Default::default())
+            Some(t) if t.heap.layout == def.layout() => (t.heap.clone(), t.shared.clone()),
+            Some(t) => {
+                let h = self.open_heap(&def, committed)?;
+                h.dead.store(t.heap.dead.load(Relaxed), Relaxed);
+                h.mods.store(t.heap.mods.load(Relaxed), Relaxed);
+                (h, t.shared.clone())
             }
+            None => (self.open_heap(&def, committed)?, Default::default()),
         };
         let mut indexes = Vec::new();
         for d in &def.indexes {
@@ -557,7 +687,10 @@ impl Database {
                 None => Arc::new(Index { def: d.clone(), tree: BTree::open(self.store.clone(), self.rel(d.rel, committed)?)? }),
             });
         }
-        Ok(Table { def, heap, indexes, shared, cat_tid })
+        Ok(Table { def, heap, indexes, shared, checks: OnceLock::new(), since: 0, cat_tid })
+    }
+    pub(crate) fn open_heap(&self, def: &TableDef, committed: bool) -> Result<Arc<Heap>> {
+        Ok(Arc::new(Heap::new(self.store.clone(), self.rel(def.rel, committed)?, def.layout())))
     }
 
     // ------------------------------------------------------------ transactions
@@ -627,7 +760,7 @@ impl Database {
         self.store.txns.finish(txn.writer.as_ref().map(|w| w.active.xid), txn.owner, &txn.locks);
         self.forget(&txn.dropped);
         for (name, _) in &txn.locks {
-            if let Some(t) = self.catalog.read().unwrap().get(name).cloned() {
+            if let Some(Object::Table(t)) = self.catalog.read().unwrap().get(name).cloned() {
                 self.consider_vacuum(&t);
             }
         }
@@ -704,7 +837,7 @@ impl Database {
         Ok(())
     }
 
-    fn lock(&self, txn: &mut Txn, key: &str, mode: LockMode, cancel: &AtomicBool) -> Result<()> {
+    pub(crate) fn lock(&self, txn: &mut Txn, key: &str, mode: LockMode, cancel: &AtomicBool) -> Result<()> {
         if txn.locks.iter().any(|(n, m)| n == key && (*m == mode || *m == LockMode::Exclusive)) {
             return Ok(());
         }
@@ -713,7 +846,8 @@ impl Database {
         Ok(())
     }
 
-    pub fn find_table(&self, txn: &Txn, name: &str) -> Option<Arc<Table>> {
+    /// What a name stands for in this transaction.
+    pub fn object(&self, txn: &Txn, name: &str) -> Option<Object> {
         let key = name.to_lowercase();
         match txn.overlay.get(&key) {
             Some(t) => t.clone(),
@@ -724,22 +858,56 @@ impl Database {
     /// Locks and returns a table. The lock is held until the transaction ends.
     pub fn table(&self, txn: &mut Txn, name: &str, mode: LockMode, cancel: &AtomicBool) -> Result<Arc<Table>> {
         self.lock(txn, &name.to_lowercase(), mode, cancel)?;
-        match self.find_table(txn, name) {
-            Some(t) => Ok(t),
+        match self.object(txn, name) {
+            Some(Object::Table(t)) => {
+                self.fresh(txn, &t)?;
+                Ok(t)
+            }
+            Some(Object::View(_)) => err!(Bind, "\"{name}\" is a view, not a table"),
             None => err!(Bind, "table \"{name}\" does not exist"),
         }
+    }
+    /// Rows that were moved to new files look new to everybody. A transaction whose
+    /// snapshot is older would find the table empty.
+    fn fresh(&self, txn: &Txn, t: &Table) -> Result<()> {
+        match &txn.snap {
+            Some(s) if txn.isolation == Isolation::Snapshot && t.since != 0 && !s.snap.sees(t.since) => {
+                err!(Conflict, "table \"{}\" was altered or truncated after this transaction started", t.def.name)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Locks and returns a view. None if the name stands for something else.
+    pub fn view(&self, txn: &mut Txn, name: &str, cancel: &AtomicBool) -> Result<Option<Arc<View>>> {
+        for locked in [false, true] {
+            match self.object(txn, name) {
+                Some(Object::View(v)) if locked => return Ok(Some(v)),
+                Some(Object::View(_)) => self.lock(txn, &name.to_lowercase(), LockMode::Shared, cancel)?,
+                _ => break,
+            }
+        }
+        Ok(None)
     }
 
     /// All committed tables, sorted by name.
     pub fn tables(&self) -> Vec<Arc<Table>> {
-        let mut v: Vec<_> = self.catalog.read().unwrap().values().cloned().collect();
+        let c = self.catalog.read().unwrap();
+        let mut v: Vec<_> = c.values().filter_map(|o| if let Object::Table(t) = o { Some(t.clone()) } else { None }).collect();
         v.sort_by_key(|t| t.def.name.to_lowercase());
+        v
+    }
+    /// All committed views, sorted by name.
+    pub fn views(&self) -> Vec<Arc<View>> {
+        let c = self.catalog.read().unwrap();
+        let mut v: Vec<_> = c.values().filter_map(|o| if let Object::View(t) = o { Some(t.clone()) } else { None }).collect();
+        v.sort_by_key(|t| t.name.to_lowercase());
         v
     }
 
     // ------------------------------------------------------------ schema changes
 
-    fn new_rel(&self, txn: &mut Txn) -> Result<Arc<RelFile>> {
+    pub(crate) fn new_rel(&self, txn: &mut Txn) -> Result<Arc<RelFile>> {
         let Ok(id) = self.next_rel.try_update(AcqRel, Acquire, |n| n.checked_add(1)) else {
             return err!(Other, "database \"{}\" has no relation ids left", self.name);
         };
@@ -748,35 +916,74 @@ impl Database {
         Ok(r)
     }
 
-    /// Writes the definition's catalog row, replacing the row of `old`.
-    fn store_def(&self, txn: &mut Txn, def: Option<&TableDef>, old: Option<&Table>) -> Result<Tid> {
+    /// Writes a definition's catalog row, replacing the row `old`.
+    fn store_def(&self, txn: &mut Txn, name: &str, def: Option<(u32, String)>, old: Option<Tid>) -> Result<Tid> {
         self.start_writing(txn);
         let w = txn.writer.as_mut().unwrap();
         if let Some(o) = old {
-            if self.cat_heap.delete(w, &[o.cat_tid])?.is_some() {
-                return err!(Conflict, "table \"{}\" was changed by another transaction", o.def.name);
+            if self.cat_heap.delete(w, &[o])?.is_some() {
+                return err!(Conflict, "\"{name}\" was changed by another transaction");
             }
         }
-        let Some(d) = def else { return Ok(0) };
+        let Some((rel, text)) = def else { return Ok(0) };
         let (mut a, mut b) = (ColVec::new(Phys::Int), ColVec::new(Phys::Str));
-        a.push(&Value::Int(d.rel as i64));
-        b.push(&Value::Str(d.encode().into()));
+        a.push(&Value::Int(rel as i64));
+        b.push(&Value::Str(text.into()));
         let t = self.cat_heap.encode(w, &Batch { cols: vec![Arc::new(a), Arc::new(b)], len: 1, ord: 0 }, 0, 1)?;
         Ok(self.cat_heap.insert(w, &t)?[0])
     }
 
-    fn index_names(&self, txn: &Txn) -> Vec<(String, String)> {
-        let mut all = self.catalog.read().unwrap().clone();
-        for (k, v) in &txn.overlay {
-            match v {
-                Some(t) => all.insert(k.clone(), t.clone()),
-                None => all.remove(k),
-            };
+    /// Calls `f` for every table the transaction can see.
+    fn each_table(&self, txn: &Txn, mut f: impl FnMut(&Arc<Table>)) {
+        for (k, o) in self.catalog.read().unwrap().iter() {
+            if let (Object::Table(t), false) = (o, txn.overlay.contains_key(k)) {
+                f(t);
+            }
         }
-        all.values().flat_map(|t| t.def.indexes.iter().map(|i| (i.name.to_lowercase(), t.def.name.clone()))).collect()
+        for o in txn.overlay.values() {
+            if let Some(Object::Table(t)) = o {
+                f(t);
+            }
+        }
     }
     pub fn table_of_index(&self, txn: &Txn, index: &str) -> Option<String> {
-        self.index_names(txn).into_iter().find(|x| x.0 == index.to_lowercase()).map(|x| x.1)
+        let mut found = None;
+        self.each_table(txn, |t| {
+            if t.def.indexes.iter().any(|i| i.name.eq_ignore_ascii_case(index)) {
+                found = Some(t.def.name.clone());
+            }
+        });
+        found
+    }
+
+    /// Tables with a foreign key to `parent`, which may include the table itself.
+    pub fn referencing(&self, txn: &Txn, parent: &str) -> Vec<Arc<Table>> {
+        let mut v = Vec::new();
+        self.each_table(txn, |t| {
+            if t.def.foreign.iter().any(|f| f.parent.eq_ignore_ascii_case(parent)) {
+                v.push(t.clone());
+            }
+        });
+        v.sort_by(|a, b| a.def.name.cmp(&b.def.name));
+        v
+    }
+    /// The same, with a lock on each of them.
+    pub fn children(&self, txn: &mut Txn, parent: &str, mode: LockMode, cancel: &AtomicBool) -> Result<Vec<Arc<Table>>> {
+        let names = |v: &[Arc<Table>]| v.iter().map(|t| t.def.name.clone()).collect::<Vec<_>>();
+        loop {
+            let v = self.referencing(txn, parent);
+            for t in &v {
+                self.lock(txn, &t.def.name.to_lowercase(), mode, cancel)?;
+            }
+            // While waiting, one of them may have been dropped, renamed or altered.
+            let now = self.referencing(txn, parent);
+            if names(&v) == names(&now) {
+                for t in &now {
+                    self.fresh(txn, t)?;
+                }
+                return Ok(now);
+            }
+        }
     }
 
     /// `indexes`: name (made up if None), columns, unique, primary.
@@ -785,176 +992,185 @@ impl Database {
         txn: &mut Txn,
         name: &str,
         cols: Vec<ColumnDef>,
+        checks: Vec<CheckDef>,
         indexes: Vec<(Option<String>, Vec<usize>, bool, bool)>,
         cancel: &AtomicBool,
     ) -> Result<Arc<Table>> {
-        let key = name.to_lowercase();
-        self.lock(txn, &key, LockMode::Exclusive, cancel)?;
-        if self.find_table(txn, name).is_some() {
-            return err!(Bind, "table \"{name}\" already exists");
-        }
-        let mut def = TableDef { name: name.to_string(), rel: self.new_rel(txn)?.id, cols, indexes: vec![] };
-        for (iname, icols, unique, primary) in indexes {
-            let iname = iname.unwrap_or_else(|| {
-                let c: Vec<&str> = icols.iter().map(|&c| &def.cols[c].name[..]).collect();
-                if primary { format!("pk_{name}") } else { format!("uq_{name}_{}", c.join("_")) }
-            });
-            let taken = def.indexes.iter().any(|i| i.name.eq_ignore_ascii_case(&iname));
-            let iname = self.claim_index_name(txn, iname, taken, cancel)?;
+        self.claim_name(txn, name, cancel)?;
+        let mut def = TableDef { name: name.to_string(), rel: self.new_rel(txn)?.id, cols, indexes: vec![], checks, foreign: vec![] };
+        for (iname, cols, unique, primary) in indexes {
+            let name = self.claim_index_name(txn, &def, iname, &cols, primary, cancel)?;
             let rel = self.new_rel(txn)?;
-            let mut e = Entries::default();
-            e.sort();
-            BTree::build(&self.store, &rel, &e)?;
-            def.indexes.push(IndexDef { name: iname, rel: rel.id, cols: icols, unique, primary });
+            self.empty_index(&rel)?;
+            def.indexes.push(IndexDef { name, rel: rel.id, cols, unique, primary });
         }
-        let tid = self.store_def(txn, Some(&def), None)?;
+        let tid = self.store_def(txn, name, Some((def.rel, def.encode())), None)?;
         let t = Arc::new(self.open_table(def, tid, None, false)?);
         t.shared.identity.store(1, Release);
-        txn.overlay.insert(key, Some(t.clone()));
+        txn.overlay.insert(name.to_lowercase(), Some(Object::Table(t.clone())));
+        Ok(t)
+    }
+    fn empty_index(&self, rel: &Arc<RelFile>) -> Result<()> {
+        let mut e = Entries::default();
+        e.sort();
+        BTree::build(&self.store, rel, &e)
+    }
+
+    /// Locks a name for a new table or view and makes sure it is free.
+    pub(crate) fn claim_name(&self, txn: &mut Txn, name: &str, cancel: &AtomicBool) -> Result<()> {
+        self.lock(txn, &name.to_lowercase(), LockMode::Exclusive, cancel)?;
+        match self.object(txn, name) {
+            Some(Object::Table(_)) => err!(Bind, "table \"{name}\" already exists"),
+            Some(Object::View(_)) => err!(Bind, "\"{name}\" already exists as a view"),
+            None => Ok(()),
+        }
+    }
+
+    /// Without a name, one is made up that is not in use.
+    fn claim_index_name(&self, txn: &mut Txn, def: &TableDef, name: Option<String>, cols: &[usize], primary: bool, cancel: &AtomicBool) -> Result<String> {
+        let c: Vec<&str> = cols.iter().map(|&c| &def.cols[c].name[..]).collect();
+        let base = if primary { format!("pk_{}", def.name) } else { format!("uq_{}_{}", def.name, c.join("_")) };
+        let mut n = 1;
+        loop {
+            let next = match &name {
+                Some(n) => n.clone(),
+                None if n == 1 => base.clone(),
+                None => format!("{base}_{n}"),
+            };
+            self.lock(txn, &format!("index\0{}", next.to_lowercase()), LockMode::Exclusive, cancel)?;
+            if !def.has_constraint(&next) && self.table_of_index(txn, &next).is_none() {
+                return Ok(next);
+            }
+            if name.is_some() {
+                return err!(Bind, "index \"{next}\" already exists");
+            }
+            n += 1;
+        }
+    }
+
+    /// Puts a new version of a table in place of `old`. Files the new one no longer uses
+    /// go away with the commit.
+    pub(crate) fn replace(&self, txn: &mut Txn, old: &Arc<Table>, def: TableDef) -> Result<Arc<Table>> {
+        let tid = self.store_def(txn, &old.def.name, Some((def.rel, def.encode())), Some(old.cat_tid))?;
+        let same = def.rel == old.def.rel;
+        let mut t = self.open_table(def, tid, same.then_some(old), false)?;
+        t.since = if same { old.since } else { txn.xid() };
+        if !same {
+            txn.dropped.push(old.heap.rel.clone());
+        }
+        let kept = |i: &Arc<Index>| t.def.indexes.iter().any(|d| d.rel == i.def.rel);
+        txn.dropped.extend(old.indexes.iter().filter(|i| !kept(i)).map(|i| i.tree.rel.clone()));
+        let t = Arc::new(t);
+        txn.overlay.insert(old.def.name.to_lowercase(), None);
+        txn.overlay.insert(t.def.name.to_lowercase(), Some(Object::Table(t.clone())));
         Ok(t)
     }
 
-    fn claim_index_name(&self, txn: &mut Txn, name: String, taken: bool, cancel: &AtomicBool) -> Result<String> {
-        self.lock(txn, &format!("index\0{}", name.to_lowercase()), LockMode::Exclusive, cancel)?;
-        if taken || self.table_of_index(txn, &name).is_some() {
-            return err!(Bind, "index \"{name}\" already exists");
-        }
-        Ok(name)
-    }
-
-    pub fn drop_table(&self, txn: &mut Txn, name: &str, cancel: &AtomicBool) -> Result<()> {
+    /// `also`: other tables that go in the same statement.
+    pub fn drop_table(&self, txn: &mut Txn, name: &str, also: &[String], cancel: &AtomicBool) -> Result<()> {
         let t = self.table(txn, name, LockMode::Exclusive, cancel)?;
-        self.store_def(txn, None, Some(&t))?;
+        self.unreferenced(txn, &t, also, "dropped")?;
+        self.store_def(txn, name, None, Some(t.cat_tid))?;
         txn.dropped.push(t.heap.rel.clone());
         txn.dropped.extend(t.indexes.iter().map(|i| i.tree.rel.clone()));
         txn.overlay.insert(name.to_lowercase(), None);
+        Ok(())
+    }
+    fn unreferenced(&self, txn: &Txn, t: &Table, also: &[String], what: &str) -> Result<()> {
+        let name = &t.def.name;
+        for c in self.referencing(txn, name) {
+            if !c.def.name.eq_ignore_ascii_case(name) && !also.iter().any(|a| a.eq_ignore_ascii_case(&c.def.name)) {
+                let f = c.def.foreign.iter().find(|f| f.parent.eq_ignore_ascii_case(name)).unwrap();
+                return err!(Constraint, "table \"{name}\" cannot be {what}: foreign key \"{}\" of table \"{}\" refers to it", f.name, c.def.name);
+            }
+        }
         Ok(())
     }
 
     /// Replaces the table with an empty copy.
     pub fn truncate(&self, txn: &mut Txn, name: &str, cancel: &AtomicBool) -> Result<()> {
         let t = self.table(txn, name, LockMode::Exclusive, cancel)?;
+        self.unreferenced(txn, &t, &[], "truncated")?;
         let mut def = t.def.clone();
         def.rel = self.new_rel(txn)?.id;
         for i in &mut def.indexes {
             let r = self.new_rel(txn)?;
-            let mut e = Entries::default();
-            e.sort();
-            BTree::build(&self.store, &r, &e)?;
+            self.empty_index(&r)?;
             i.rel = r.id;
         }
-        let tid = self.store_def(txn, Some(&def), Some(&t))?;
-        txn.dropped.push(t.heap.rel.clone());
-        txn.dropped.extend(t.indexes.iter().map(|i| i.tree.rel.clone()));
-        let n = self.open_table(def, tid, None, false)?;
-        n.shared.identity.store(1, Release);
-        txn.overlay.insert(name.to_lowercase(), Some(Arc::new(n)));
+        self.replace(txn, &t, def)?.shared.identity.store(1, Release);
         Ok(())
     }
 
     pub fn create_index(&self, txn: &mut Txn, name: &str, table: &str, cols: &[String], unique: bool, cancel: &AtomicBool) -> Result<()> {
         let t = self.table(txn, table, LockMode::Exclusive, cancel)?;
-        let mut idx = Vec::new();
-        for c in cols {
-            match t.def.col(c) {
-                Some(i) if idx.contains(&i) => return err!(Bind, "column \"{c}\" is listed twice"),
-                Some(i) => idx.push(i),
-                None => return err!(Bind, "column \"{c}\" does not exist in table \"{}\"", t.def.name),
-            }
-        }
-        let name = self.claim_index_name(txn, name.to_string(), false, cancel)?;
+        let idx = t.def.positions(cols)?;
+        self.add_index(txn, &t, Some(name.to_string()), idx, unique, false, cancel)?;
+        Ok(())
+    }
+
+    /// Adds an index to a table that is locked exclusively.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn add_index(
+        &self,
+        txn: &mut Txn,
+        t: &Arc<Table>,
+        name: Option<String>,
+        cols: Vec<usize>,
+        unique: bool,
+        primary: bool,
+        cancel: &AtomicBool,
+    ) -> Result<Arc<Table>> {
+        let name = self.claim_index_name(txn, &t.def, name, &cols, primary, cancel)?;
         self.start_writing(txn);
         let rel = self.new_rel(txn)?;
+        let ix = IndexDef { name, rel: rel.id, cols, unique, primary };
+        self.fill_index(&t.heap, &t.def, &ix, &rel, txn.xid(), cancel)?;
         let mut def = t.def.clone();
-        def.indexes.push(IndexDef { name, rel: rel.id, cols: idx.clone(), unique, primary: false });
-        let ix_def = def.indexes.last().unwrap().clone();
-        let own = txn.xid();
+        def.indexes.insert(if primary { 0 } else { def.indexes.len() }, ix);
+        self.replace(txn, t, def)
+    }
 
-        // Index every version some snapshot could still see. The exclusive lock means
-        // nobody else has uncommitted changes here.
+    /// Builds an index over the rows of a heap nobody else is changing.
+    pub(crate) fn fill_index(&self, heap: &Heap, def: &TableDef, ix: &IndexDef, rel: &Arc<RelFile>, own: u64, cancel: &AtomicBool) -> Result<()> {
+        // Index every version some snapshot could still see.
         let horizon = self.store.txns.horizon();
-        let next = AtomicU32::new(0);
-        let n = t.heap.rel.npages();
         let max = BTree::max_key(self.store.pool.page_size);
-        let work = || -> Result<Entries> {
-            let mut e = Entries::default();
-            let mut offs: Vec<u32> = Vec::new();
-            let mut slots: Vec<u16> = Vec::new();
-            loop {
-                check_cancel(cancel)?;
-                let from = next.fetch_add(32, Relaxed);
-                if from >= n {
-                    return Ok(e);
+        let parts = heap.scan(&ix.cols, cancel, true, |_, x| x == 0 || x >= horizon, Entries::default, |e, tids, cols| {
+            for (i, &t) in tids.iter().enumerate() {
+                let start = e.buf.len();
+                cols.iter().for_each(|c| encode_key(&mut e.buf, c, i));
+                if e.buf.len() - start > max {
+                    return err!(Data, "a value is too long to index: keys are limited to {max} bytes");
                 }
-                for pno in from..(from + 32).min(n) {
-                    t.heap.with_page(pno, |p| {
-                        offs.clear();
-                        slots.clear();
-                        if page::kind(p) != page::K_HEAP {
-                            return Ok(());
-                        }
-                        for s in 0..page::nslots(p) {
-                            if let Some(o) = heap::tuple_at(p, s) {
-                                let x = r64(p, o + 8);
-                                if x == 0 || x >= horizon {
-                                    offs.push(o as u32);
-                                    slots.push(s as u16);
-                                }
-                            }
-                        }
-                        let mut cv: Vec<ColVec> = Vec::new();
-                        for &c in &idx {
-                            let mut v = ColVec::new(t.def.cols[c].ty.phys());
-                            t.heap.decode(p, &offs, c, &mut v)?;
-                            cv.push(v);
-                        }
-                        for (i, s) in slots.iter().enumerate() {
-                            let start = e.buf.len();
-                            cv.iter().for_each(|c| encode_key(&mut e.buf, c, i));
-                            if e.buf.len() - start > max {
-                                return err!(Data, "a value is too long to index: keys are limited to {max} bytes");
-                            }
-                            e.finish(heap::tid(pno, *s as usize), cv.iter().any(|c| c.is_null(i)));
-                        }
-                        Ok(())
-                    })?;
-                }
+                e.finish(t, cols.iter().any(|c| c.is_null(i)));
             }
-        };
-        let workers = if n > 64 { crate::par::threads() } else { 1 };
-        let parts: Vec<Result<Entries>> = std::thread::scope(|s| {
-            let h: Vec<_> = (0..workers).map(|_| s.spawn(work)).collect();
-            h.into_iter().map(|h| h.join().unwrap()).collect()
-        });
+            Ok(())
+        })?;
         let mut all = Entries::default();
-        for p in parts {
-            all.append(p?);
-        }
+        parts.into_iter().for_each(|p| all.append(p));
         all.sort();
-        if unique {
+        if ix.unique {
             // Old versions may share a key; two live rows may not.
             let mut live: Option<Tid> = None;
             let mut last = Tid::MAX;
             for (a, b) in all.equal_neighbours() {
                 if a != last {
-                    live = matches!(t.heap.state(a, own)?, RowState::Live).then_some(a);
+                    live = matches!(heap.state(a, own)?, RowState::Live).then_some(a);
                 }
                 last = b;
-                if matches!(t.heap.state(b, own)?, RowState::Live) {
+                if matches!(heap.state(b, own)?, RowState::Live) {
                     if live.is_some() {
-                        let v = t.heap.read_versions(&[b], &idx)?;
-                        let vals: Vec<String> = v.iter().zip(&idx).map(|(v, &c)| v.get(0).display(t.def.cols[c].ty)).collect();
-                        return err!(Constraint, "cannot create unique index \"{}\": duplicate key ({})", ix_def.name, vals.join(", "));
+                        let v = heap.read_versions(&[b], &ix.cols)?;
+                        let vals: Vec<String> = v.iter().zip(&ix.cols).map(|(v, &c)| v.get(0).display(def.cols[c].ty)).collect();
+                        let what = if ix.primary { "primary key" } else { "unique index" };
+                        return err!(Constraint, "cannot create {what} \"{}\": duplicate key ({})", ix.name, vals.join(", "));
                     }
                     live = Some(b);
                 }
             }
         }
-        BTree::build(&self.store, &rel, &all)?;
-        let tid = self.store_def(txn, Some(&def), Some(&t))?;
-        let nt = self.open_table(def, tid, Some(&t), false)?;
-        txn.overlay.insert(table.to_lowercase(), Some(Arc::new(nt)));
-        Ok(())
+        BTree::build(&self.store, rel, &all)
     }
 
     pub fn drop_index(&self, txn: &mut Txn, name: &str, table: &str, cancel: &AtomicBool) -> Result<()> {
@@ -963,14 +1179,48 @@ impl Database {
             return err!(Bind, "index \"{name}\" does not exist on table \"{table}\"");
         };
         if t.indexes[i].def.primary {
-            return err!(Bind, "index \"{name}\" enforces the primary key and cannot be dropped");
+            return err!(Bind, "index \"{name}\" enforces the primary key; use ALTER TABLE ... DROP CONSTRAINT");
         }
+        self.index_unneeded(txn, &t.def, i)?;
         let mut def = t.def.clone();
         def.indexes.remove(i);
-        let tid = self.store_def(txn, Some(&def), Some(&t))?;
-        txn.dropped.push(t.indexes[i].tree.rel.clone());
-        let nt = self.open_table(def, tid, Some(&t), false)?;
-        txn.overlay.insert(table.to_lowercase(), Some(Arc::new(nt)));
+        self.replace(txn, &t, def)?;
+        Ok(())
+    }
+    /// Refuses to give up an index that a foreign key relies on.
+    pub(crate) fn index_unneeded(&self, txn: &Txn, def: &TableDef, i: usize) -> Result<()> {
+        for c in self.referencing(txn, &def.name) {
+            for f in c.def.foreign.iter().filter(|f| f.parent.eq_ignore_ascii_case(&def.name)) {
+                let cols = def.positions(&f.parent_cols)?;
+                let serves = |x: &IndexDef| x.unique && same_set(&x.cols, &cols);
+                if serves(&def.indexes[i]) && def.indexes.iter().filter(|x| serves(x)).count() == 1 {
+                    return err!(Constraint, "\"{}\" is needed by foreign key \"{}\" of table \"{}\"", def.indexes[i].name, f.name, c.def.name);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Creates a view, or replaces one.
+    pub fn put_view(&self, txn: &mut Txn, name: &str, cols: Vec<String>, text: String) -> Result<()> {
+        let old = match self.object(txn, name) {
+            Some(Object::View(v)) => Some(v.cat_tid),
+            _ => None,
+        };
+        let mut v = View { name: name.to_string(), cols, text, cat_tid: 0 };
+        v.cat_tid = self.store_def(txn, name, Some((0, v.encode())), old)?;
+        txn.overlay.insert(name.to_lowercase(), Some(Object::View(Arc::new(v))));
+        Ok(())
+    }
+    pub fn drop_view(&self, txn: &mut Txn, name: &str, cancel: &AtomicBool) -> Result<()> {
+        self.lock(txn, &name.to_lowercase(), LockMode::Exclusive, cancel)?;
+        let v = match self.object(txn, name) {
+            Some(Object::View(v)) => v,
+            Some(_) => return err!(Bind, "\"{name}\" is a table, not a view"),
+            None => return err!(Bind, "view \"{name}\" does not exist"),
+        };
+        self.store_def(txn, name, None, Some(v.cat_tid))?;
+        txn.overlay.insert(name.to_lowercase(), None);
         Ok(())
     }
 

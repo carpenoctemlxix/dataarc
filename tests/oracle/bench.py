@@ -61,6 +61,8 @@ def both(what, sql, lite_sql=None, n=1, check=False):
             raise SystemExit(f"answers differ: {r1[:3]} {r2[:3]}")
 
 
+lite.execute("PRAGMA foreign_keys=ON")
+lite.execute("CREATE TABLE s2 (id INTEGER PRIMARY KEY, cust INT REFERENCES cust (id))")
 run_arc("CREATE DATABASE bench; USE bench")
 for t in ("CREATE TABLE cust (id INT PRIMARY KEY, name VARCHAR(40), region VARCHAR(10))",
           "CREATE TABLE sale (id INT PRIMARY KEY, cust INT, day INT, qty INT, price FLOAT, tag VARCHAR(20))"):
@@ -86,11 +88,14 @@ Q = [
     ("count distinct", "SELECT COUNT(DISTINCT tag) FROM sale"),
     ("customers without sales, NOT EXISTS", "SELECT COUNT(*) FROM cust WHERE NOT EXISTS (SELECT 1 FROM sale WHERE sale.cust = cust.id AND qty > 9)"),
     ("correlated average", "SELECT COUNT(*) FROM sale s WHERE price > 1.9 * (SELECT AVG(price) FROM sale x WHERE x.cust = s.cust)"),
+    ("running total per customer", "SELECT SUM(r), MAX(n) FROM (SELECT SUM(price) OVER (PARTITION BY cust ORDER BY id) AS r, ROW_NUMBER() OVER (PARTITION BY cust ORDER BY id) AS n FROM sale) q"),
     ("one customer's sales by index", f"SELECT COUNT(*), SUM(price) FROM sale WHERE cust = {C // 2}"),
     ("range of 1000 by primary key", f"SELECT SUM(price) FROM sale WHERE id BETWEEN {N // 2} AND {N // 2 + 999}"),
 ]
 for what, q in Q:
     both(what, q, n=3, check=True)
+both("load a tenth of the sales with a foreign key", "CREATE TABLE s2 (id INT PRIMARY KEY, cust INT REFERENCES cust (id)); INSERT INTO s2 SELECT id, cust FROM sale WHERE qty = 1",
+     "INSERT INTO s2 SELECT id, cust FROM sale WHERE qty = 1")
 both("update a tenth of the rows", "UPDATE sale SET price = price + 1 WHERE qty = 3")
 both("delete a tenth of the rows", "DELETE FROM sale WHERE qty = 4")
 both("check the result", "SELECT COUNT(*), SUM(price) FROM sale", n=3, check=True)

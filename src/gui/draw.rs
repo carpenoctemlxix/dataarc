@@ -107,6 +107,9 @@ pub enum Icon {
     Column,
     Key,
     Index,
+    View,
+    Link,
+    Check,
     Open,
     Save,
 }
@@ -141,6 +144,17 @@ fn inside(i: Icon, x: f32, y: f32) -> bool {
         Icon::Column => frame(5.4, 3.0, 10.6, 13.0, 1.1) || rect(5.4, 3.0, 10.6, 5.2),
         Icon::Key => ring(5.4, 8.0, 2.5, 1.5) || rect(7.9, 7.3, 14.0, 8.7) || rect(11.0, 8.0, 12.2, 11.0) || rect(13.0, 8.0, 14.0, 10.4),
         Icon::Index => rect(3.0, 3.6, 13.0, 4.9) || rect(3.0, 7.3, 10.4, 8.6) || rect(3.0, 11.0, 7.4, 12.3),
+        // A table seen through a second frame.
+        Icon::View => frame(2.0, 2.6, 11.0, 10.4, 1.1) || rect(2.0, 2.6, 11.0, 4.6) || rect(12.6, 5.6, 13.7, 13.4) || rect(5.0, 12.3, 13.7, 13.4),
+        Icon::Link => rect(2.0, 7.4, 11.0, 8.6) || (x >= 9.0 && x <= 14.0 && (y - 8.0).abs() <= (14.0 - x) * 0.8),
+        Icon::Check => {
+            let line = |x0: f32, y0: f32, x1: f32, y1: f32| {
+                let (dx, dy) = (x1 - x0, y1 - y0);
+                let k = (((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+                (x - x0 - k * dx).hypot(y - y0 - k * dy) <= 0.8
+            };
+            line(3.2, 8.4, 6.6, 11.8) || line(6.6, 11.8, 12.8, 4.6)
+        }
         Icon::Open => {
             (frame(2.0, 4.4, 14.0, 12.8, 1.2) || rect(2.0, 3.0, 7.0, 5.4)) && !(rect(3.2, 4.3, 5.8, 4.5))
         }

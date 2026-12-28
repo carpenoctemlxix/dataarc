@@ -11,6 +11,9 @@ pub enum DataType {
     Int,
     BigInt,
     Float,
+    /// Exact number: digits in all, digits after the point. Stored as an integer that
+    /// counts units of the last digit, so 1.50 in a DECIMAL(5,2) is 150.
+    Decimal(u8, u8),
     /// Maximum length in characters; None for TEXT.
     Text(Option<u32>),
     /// Days since 1970-01-01.
@@ -41,8 +44,29 @@ impl DataType {
     pub fn is_int(self) -> bool {
         matches!(self, SmallInt | Int | BigInt)
     }
+    /// Integers and decimals: whole counts of some power of ten.
+    pub fn is_exact(self) -> bool {
+        self.is_int() || matches!(self, Decimal(..))
+    }
     pub fn is_num(self) -> bool {
-        self.is_int() || self == Float
+        self.is_exact() || self == Float
+    }
+    /// Digits after the point.
+    pub fn scale(self) -> u8 {
+        if let Decimal(_, s) = self { s } else { 0 }
+    }
+    /// Digits before the point that every value of an exact type fits in.
+    pub fn whole(self) -> u8 {
+        match self {
+            SmallInt => 5,
+            Int => 10,
+            Decimal(p, s) => p - s,
+            _ => 19,
+        }
+    }
+    /// Whether values of both types are stored in the same way and compare directly.
+    pub fn same_repr(self, o: DataType) -> bool {
+        self.phys() == o.phys() && self.scale() == o.scale() && (self == Timestamp) == (o == Timestamp)
     }
     pub fn is_text(self) -> bool {
         matches!(self, Text(_))
@@ -64,6 +88,7 @@ impl DataType {
             Int => "INT".into(),
             BigInt => "BIGINT".into(),
             Float => "FLOAT".into(),
+            Decimal(p, s) => format!("DECIMAL({p},{s})"),
             Text(None) => "TEXT".into(),
             Text(Some(n)) => format!("VARCHAR({n})"),
             Date => "DATE".into(),
@@ -99,6 +124,7 @@ impl Value {
             Value::Int(i) => match ty {
                 Date => fmt_date(*i),
                 Timestamp => fmt_timestamp(*i),
+                Decimal(_, s) => fmt_decimal(*i, s),
                 _ => i.to_string(),
             },
             Value::Float(f) => fmt_float(*f),
@@ -116,6 +142,84 @@ pub fn fmt_float(f: f64) -> String {
     } else {
         format!("{f:e}")
     }
+}
+
+// ---------------------------------------------------------------- decimals
+
+/// Most digits a decimal can have. All of them fit in 64 bits.
+pub const MAX_DIGITS: u8 = 18;
+
+pub fn pow10(n: u8) -> i128 {
+    10i128.pow(n as u32)
+}
+
+pub fn fmt_decimal(v: i64, scale: u8) -> String {
+    if scale == 0 {
+        return v.to_string();
+    }
+    let (a, m) = (v.unsigned_abs(), pow10(scale) as u64);
+    format!("{}{}.{:0w$}", if v < 0 { "-" } else { "" }, a / m, a % m, w = scale as usize)
+}
+
+/// Divides and rounds to the nearest whole number, halves away from zero.
+pub fn div_round(a: i128, b: i128) -> i128 {
+    let (q, r) = (a / b, a % b);
+    if r.unsigned_abs() >= b.unsigned_abs() - r.unsigned_abs() { q + if (a < 0) == (b < 0) { 1 } else { -1 } } else { q }
+}
+
+/// Moves a value to another number of digits after the point.
+pub fn rescale(v: i128, from: u8, to: u8) -> i128 {
+    if to >= from { v * pow10(to - from) } else { div_round(v, pow10(from - to)) }
+}
+
+pub fn decimal_to_f64(v: i64, scale: u8) -> f64 {
+    // Both numbers are exact below 2^53, so the division rounds correctly.
+    if v.unsigned_abs() <= 1 << 53 { v as f64 / pow10(scale) as f64 } else { fmt_decimal(v, scale).parse().unwrap() }
+}
+
+/// Splits plain digits with an optional sign and point: negative, before, after.
+fn digits_of(s: &str) -> Option<(bool, &str, &str)> {
+    let (neg, t) = match s.strip_prefix('-') {
+        Some(t) => (true, t),
+        None => (false, s.strip_prefix('+').unwrap_or(s)),
+    };
+    let (a, b) = t.split_once('.').unwrap_or((t, ""));
+    if a.len() + b.len() == 0 || !a.bytes().chain(b.bytes()).all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    Some((neg, a.trim_start_matches('0'), b))
+}
+
+/// Reads a number as it is written. Returns the value, its digits and its scale, or None
+/// if it is no plain number or has too many digits.
+pub fn parse_decimal(s: &str) -> Option<(i64, u8, u8)> {
+    let (neg, a, b) = digits_of(s)?;
+    if a.len() + b.len() > MAX_DIGITS as usize {
+        return None;
+    }
+    let v: i64 = a.bytes().chain(b.bytes()).fold(0, |v, c| v * 10 + (c - b'0') as i64);
+    Some((if neg { -v } else { v }, (a.len() + b.len()).max(1) as u8, b.len() as u8))
+}
+
+/// Reads a number and rounds it to `scale` digits after the point. Numbers far out of
+/// range come back as some value that is out of range too.
+pub fn parse_scaled(s: &str, scale: u8) -> Option<i128> {
+    if s.contains(['e', 'E']) {
+        let f = s.parse::<f64>().ok().filter(|f| f.is_finite())?;
+        return parse_scaled(&format!("{f}"), scale);
+    }
+    let (neg, a, b) = digits_of(s)?;
+    if a.len() > 19 {
+        return Some(if neg { -pow10(38) } else { pow10(38) });
+    }
+    let b = b.as_bytes();
+    let digit = |i: usize| b.get(i).map_or(0, |c| (c - b'0') as i128);
+    let mut v = a.bytes().fold(0, |v, c| v * 10 + (c - b'0') as i128);
+    for i in 0..scale as usize {
+        v = v * 10 + digit(i);
+    }
+    v += (digit(scale as usize) >= 5) as i128;
+    Some(if neg { -v } else { v })
 }
 
 // ---------------------------------------------------------------- dates
@@ -540,6 +644,23 @@ mod tests {
         }
         assert_eq!(parse_date("2024-02-30"), None);
         assert_eq!(fmt_timestamp(parse_timestamp("2024-02-29 13:05:09.25").unwrap()), "2024-02-29 13:05:09.25");
+    }
+    #[test]
+    fn decimals() {
+        assert_eq!(parse_decimal("-012.50"), Some((-1250, 4, 2)));
+        assert_eq!(parse_decimal(".05"), Some((5, 2, 2)));
+        assert_eq!(parse_decimal("0"), Some((0, 1, 0)));
+        assert_eq!(parse_decimal("999999999999999999"), Some((999_999_999_999_999_999, 18, 0)));
+        for bad in ["", ".", "-", "1.2.3", "1e5", "0.1234567890123456789", "x"] {
+            assert_eq!(parse_decimal(bad), None, "{bad}");
+        }
+        assert_eq!(fmt_decimal(-5, 2), "-0.05");
+        assert_eq!(fmt_decimal(-1250, 2), "-12.50");
+        assert_eq!([div_round(5, 2), div_round(-5, 2), div_round(4, 3), div_round(5, -3)], [3, -3, 1, -2]);
+        assert_eq!(parse_scaled("-1.005", 2), Some(-101));
+        assert_eq!(parse_scaled("1.5e2", 1), Some(1500));
+        assert_eq!(parse_scaled("7", 3), Some(7000));
+        assert_eq!(decimal_to_f64(123_456_789_012_345_678, 17), 1.23456789012345678);
     }
     #[test]
     fn keys_sort_like_values() {

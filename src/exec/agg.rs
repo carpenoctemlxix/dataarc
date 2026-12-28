@@ -11,19 +11,57 @@ use std::sync::Arc;
 
 /// Sum with error compensation, so the result does not depend on how rows were split.
 #[derive(Clone, Copy, Default)]
-struct FSum {
+pub struct FSum {
     s: f64,
     c: f64,
 }
 impl FSum {
     #[inline(always)]
-    fn add(&mut self, x: f64) {
+    pub fn add(&mut self, x: f64) {
         let t = self.s + x;
         self.c += if self.s.abs() >= x.abs() { (self.s - t) + x } else { (x - t) + self.s };
         self.s = t;
     }
     fn get(&self) -> f64 {
         self.s + self.c
+    }
+    pub fn join(mut self, o: FSum) -> FSum {
+        self.add(o.s);
+        self.add(o.c);
+        self
+    }
+    /// SUM or AVG of `n` values.
+    pub fn result(&self, avg: bool, n: i64) -> Result<Value> {
+        let v = if avg { self.get() / n as f64 } else { self.get() };
+        if n == 0 {
+            Ok(Value::Null)
+        } else if v.is_finite() {
+            Ok(Value::Float(v))
+        } else {
+            err!(Data, "numeric overflow in {}", if avg { "AVG" } else { "SUM" })
+        }
+    }
+}
+
+/// SUM or AVG of `n` integers or decimals that add up to `s`.
+pub fn sum_exact(avg: bool, from: DataType, to: DataType, s: i128, n: i64) -> Result<Value> {
+    if n == 0 {
+        return Ok(Value::Null);
+    }
+    if let DataType::Decimal(_, scale) = to {
+        // The sum has at most 19 digits more than its parts, which leaves room to scale.
+        let v = if avg { div_round(s * pow10(scale - from.scale()), n as i128) } else { s };
+        if v.abs() >= pow10(MAX_DIGITS) {
+            return err!(Data, "{} is out of range: decimals have at most {MAX_DIGITS} digits", if avg { "AVG" } else { "SUM" });
+        }
+        return Ok(Value::Int(v as i64));
+    }
+    if avg {
+        return Ok(Value::Float(s as f64 / n as f64));
+    }
+    match i64::try_from(s) {
+        Ok(s) => Ok(Value::Int(s)),
+        Err(_) => err!(Data, "SUM is out of range for BIGINT"),
     }
 }
 
@@ -212,27 +250,13 @@ impl Acc {
 
     fn finish(self, a: &AggCall) -> Result<ColVec> {
         let mut out = ColVec::new(a.ty.phys());
-        let avg = a.f == AggFn::Avg;
+        let from = a.arg.as_ref().map_or(DataType::BigInt, |e| e.ty);
         let sum_int = |s: i128, n: i64, out: &mut ColVec| -> Result<()> {
-            match (n, avg) {
-                (0, _) => out.push_null(),
-                (_, true) => out.push(&Value::Float(s as f64 / n as f64)),
-                _ => match i64::try_from(s) {
-                    Ok(s) => out.push(&Value::Int(s)),
-                    Err(_) => return err!(Data, "SUM is out of range for BIGINT"),
-                },
-            }
+            out.push(&sum_exact(a.f == AggFn::Avg, from, a.ty, s, n)?);
             Ok(())
         };
         let sum_float = |s: FSum, n: i64, out: &mut ColVec| -> Result<()> {
-            let v = if avg { s.get() / n as f64 } else { s.get() };
-            if n == 0 {
-                out.push_null();
-            } else if v.is_finite() {
-                out.push(&Value::Float(v));
-            } else {
-                return err!(Data, "numeric overflow in {}", if avg { "AVG" } else { "SUM" });
-            }
+            out.push(&s.result(a.f == AggFn::Avg, n)?);
             Ok(())
         };
         match self {

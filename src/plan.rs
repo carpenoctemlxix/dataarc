@@ -5,7 +5,7 @@
 
 use crate::db::Table;
 use crate::exec::expr::*;
-use crate::sql::ast::{BinOp, JoinKind, SetOp};
+use crate::sql::ast::{BinOp, Frame, JoinKind, SetOp};
 use crate::stats::Stats;
 use crate::storage::heap::RawPred;
 use crate::types::*;
@@ -35,6 +35,40 @@ pub struct AggCall {
     pub arg: Option<Ex>,
     pub distinct: bool,
     pub ty: DataType,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum WinFn {
+    RowNumber,
+    Rank,
+    DenseRank,
+    PercentRank,
+    CumeDist,
+    Ntile,
+    Lag,
+    Lead,
+    First,
+    Last,
+    Nth,
+    Agg(AggFn),
+}
+#[derive(Clone)]
+pub struct WinCall {
+    pub f: WinFn,
+    pub args: Vec<Ex>,
+    pub frame: Frame,
+    pub ty: DataType,
+}
+/// A window function in a query block. Its result is column `id`.
+#[derive(Clone)]
+pub struct Window {
+    pub partition: Vec<Ex>,
+    pub order: Vec<(Ex, bool)>,
+    pub call: WinCall,
+    pub id: ColId,
+}
+pub fn same_order(a: &[(Ex, bool)], b: &[(Ex, bool)]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.1 == b.1 && a.0.same(&b.0))
 }
 
 /// Which part of an index to read: equality on a prefix, then a range on the next column.
@@ -80,6 +114,8 @@ pub enum Node {
     /// Looks each left row up in an index of the right table.
     IndexJoin { l: Box<Plan>, a: Access, index: usize, keys: Vec<Ex>, j: JoinSpec },
     Agg { input: Box<Plan>, keys: Vec<Ex>, aggs: Vec<AggCall> },
+    /// Adds one column per call to the input columns.
+    Window { input: Box<Plan>, partition: Vec<Ex>, order: Vec<(Ex, bool)>, calls: Vec<WinCall> },
     Sort { input: Box<Plan>, keys: Vec<(Ex, bool)>, limit: Option<Ex>, offset: Option<Ex> },
     Limit { input: Box<Plan>, limit: Option<Ex>, offset: Option<Ex> },
     Union(Vec<Plan>),
@@ -97,6 +133,8 @@ impl std::fmt::Debug for Plan {
 #[derive(Clone)]
 pub enum Src {
     Table(Arc<Table>),
+    /// A query that is planned together with the one around it.
+    Block(Box<Block>),
     Plan(Plan),
 }
 #[derive(Clone)]
@@ -126,6 +164,7 @@ pub struct Block {
     pub group: Vec<(Ex, ColId)>,
     pub aggs: Vec<(AggCall, ColId)>,
     pub having: Vec<Ex>,
+    pub windows: Vec<Window>,
     pub select: Vec<Ex>,
     pub distinct: bool,
     pub order: Vec<(Ex, bool)>,
@@ -210,6 +249,14 @@ pub fn plan_block(b: Block) -> Result<Plan> {
     }
     b.group.iter().for_each(|g| g.0.cols(&mut need));
     b.aggs.iter().filter_map(|a| a.0.arg.as_ref()).for_each(|a| a.cols(&mut need));
+    if !b.grouped {
+        for w in &b.windows {
+            add_cols(&w.partition, &mut need);
+            add_cols(&w.call.args, &mut need);
+            w.order.iter().for_each(|o| o.0.cols(&mut need));
+        }
+        need.retain(|c| !b.windows.iter().any(|w| w.id == *c));
+    }
 
     let limit_rows = b.limit.as_ref().map(|l| {
         let n = |e: &Option<Ex>, d| e.as_ref().map_or(0.0, |e| if let Some(Value::Int(i)) = e.as_const() { *i as f64 } else { d });
@@ -219,8 +266,9 @@ pub fn plan_block(b: Block) -> Result<Plan> {
     // An index can deliver the requested order, or the row holding a MIN or MAX.
     let mut want: Option<(Vec<(ColId, bool)>, Option<f64>)> = None;
     let mut filter = b.filter.clone();
-    if let Tree::Rel(_) = b.tree {
-        if !b.grouped && !b.distinct && !b.order.is_empty() {
+    let base_table = matches!(b.tree, Tree::Rel(r) if matches!(b.rels[r].src, Src::Table(_)));
+    if base_table {
+        if !b.grouped && !b.distinct && b.windows.is_empty() && !b.order.is_empty() {
             let k: Option<Vec<_>> = b.order.iter().map(|(e, d)| if let Kind::Col(c) = e.k { Some((c, *d)) } else { None }).collect();
             want = k.map(|k| (k, limit_rows));
         }
@@ -248,7 +296,8 @@ pub fn plan_block(b: Block) -> Result<Plan> {
         }
         _ => p.tree(&b.tree, filter, &need, want.as_ref())?,
     };
-    let sorted = matches!(&part.plan.node, Node::Index { ordered: true, .. });
+    // A subquery may be sorted too, but not in the order asked for here.
+    let sorted = base_table && matches!(&part.plan.node, Node::Index { ordered: true, .. });
 
     if b.grouped {
         if !matches!(part.plan.node, Node::Count(_)) {
@@ -265,6 +314,34 @@ pub fn plan_block(b: Block) -> Result<Plan> {
         if !b.having.is_empty() {
             part.plan = filter_plan(part.plan, remap_all(&b.having, &part.cols), 0.3);
         }
+    }
+    // Functions that share a window are computed together.
+    let mut left: Vec<&Window> = b.windows.iter().collect();
+    while !left.is_empty() {
+        let first = left[0];
+        let shares = |w: &&Window| {
+            w.partition.len() == first.partition.len()
+                && w.partition.iter().zip(&first.partition).all(|(a, b)| a.same(b))
+                && same_order(&w.order, &first.order)
+        };
+        let now: Vec<&Window> = left.iter().copied().enumerate().filter(|(i, w)| *i == 0 || shares(w)).map(|x| x.1).collect();
+        left.retain(|w| !now.iter().any(|n| n.id == w.id));
+        let calls: Vec<WinCall> = now.iter().map(|w| WinCall { args: remap_all(&w.call.args, &part.cols), ..w.call.clone() }).collect();
+        let mut types = part.plan.types.clone();
+        types.extend(calls.iter().map(|c| c.ty));
+        let cost = part.plan.cost + part.plan.rows * (0.15 + 0.03 * calls.len() as f64);
+        part.plan = Plan {
+            rows: part.plan.rows,
+            cost,
+            types,
+            node: Node::Window {
+                partition: remap_all(&first.partition, &part.cols),
+                order: first.order.iter().map(|(e, d)| (remap(e, &part.cols), *d)).collect(),
+                calls,
+                input: Box::new(part.plan),
+            },
+        };
+        part.cols.extend(now.iter().map(|w| w.id));
     }
     let select = remap_all(&b.select, &part.cols);
     if b.distinct {
@@ -344,7 +421,7 @@ pub fn limit_plan(p: Plan, limit: Option<Ex>, offset: Option<Ex>) -> Plan {
 fn split_eq<'e>(e: &'e Ex, l: RelSet, r: RelSet, set: &dyn Fn(&Ex) -> RelSet) -> Option<(&'e Ex, &'e Ex)> {
     let Kind::Cmp(BinOp::Eq, a, b) = &e.k else { return None };
     let (sa, sb) = (set(a), set(b));
-    if sa == 0 || sb == 0 || e.volatile() {
+    if sa == 0 || sb == 0 || e.volatile() || !a.ty.same_repr(b.ty) {
         None
     } else if sa & !l == 0 && sb & !r == 0 {
         Some((a, b))
@@ -384,6 +461,14 @@ impl Planner<'_> {
         let e = if let Kind::Cast(i) = &e.k { i } else { e };
         let Kind::Col(c) = e.k else { return None };
         let (r, i) = self.rel_of(c);
+        if let Src::Block(b) = &self.rels[r].src {
+            // The column may simply pass one of a table through.
+            let mut x = b.select.get(i)?;
+            if let (true, Kind::Col(id)) = (b.grouped, &x.k) {
+                x = &b.group.iter().find(|g| g.1 == *id)?.0;
+            }
+            return Planner { rels: &b.rels }.col_stats(x);
+        }
         let s = Stats::get(self.table(r)?).ok()?;
         if i < s.cols.len() { Some((s, i)) } else { None }
     }
@@ -430,7 +515,7 @@ impl Planner<'_> {
         }
         match t {
             Tree::Unit => Ok(Part { plan: filter_plan(one_row(), conds, 0.5), cols: vec![] }),
-            Tree::Rel(r) => Ok(self.access(*r, conds, need, want)),
+            Tree::Rel(r) => self.access(*r, conds, need, want),
             Tree::Join { kind: JoinKind::Inner, .. } => {
                 let (mut items, mut all) = (Vec::new(), conds);
                 self.flatten(t, &mut items, &mut all);
@@ -781,15 +866,16 @@ impl Planner<'_> {
         (a, cols)
     }
 
-    fn access(&self, r: usize, conds: Vec<Ex>, need: &[ColId], want: Option<&(Vec<(ColId, bool)>, Option<f64>)>) -> Part {
+    fn access(&self, r: usize, conds: Vec<Ex>, need: &[ColId], want: Option<&(Vec<(ColId, bool)>, Option<f64>)>) -> Result<Part> {
         let rel = &self.rels[r];
         let t = match &rel.src {
             Src::Plan(p) => {
                 let sel: f64 = conds.iter().map(|c| self.selectivity(c)).product();
                 let cols: Vec<ColId> = (0..rel.types.len() as u32).map(|i| rel.base + i).collect();
                 let conds = remap_all(&conds, &cols);
-                return Part { plan: filter_plan(p.clone(), conds, sel), cols };
+                return Ok(Part { plan: filter_plan(p.clone(), conds, sel), cols });
             }
+            Src::Block(b) => return self.block(rel, b, conds, need),
             Src::Table(t) => t,
         };
         let (total, pages) = (Stats::get(t).map_or(1000.0, |s| s.rows).max(1.0), t.heap.rel.npages() as f64);
@@ -814,7 +900,7 @@ impl Planner<'_> {
                 for e in &conds {
                     if let Kind::Cmp(op, x, y) = &e.k {
                         let (x, y, op) = if matches!(x.k, Kind::Col(c) if c == id) { (x, y, *op) } else { (y, x, op.flip()) };
-                        if matches!(x.k, Kind::Col(c) if c == id) && self.set(y) == 0 && !y.volatile() {
+                        if matches!(x.k, Kind::Col(c) if c == id) && self.set(y) == 0 && !y.volatile() && x.ty.same_repr(y.ty) {
                             found.push((op, y, self.selectivity(e)));
                         }
                     }
@@ -887,7 +973,48 @@ impl Planner<'_> {
                 }
             }
         }
-        Part { plan: Plan { node: best, types, rows, cost: best_cost }, cols }
+        Ok(Part { plan: Plan { node: best, types, rows, cost: best_cost }, cols })
+    }
+
+    /// Plans a subquery with the conditions that apply to its rows, where they can be
+    /// brought inside, and without the columns nobody asks for.
+    fn block(&self, rel: &Rel, b: &Block, conds: Vec<Ex>, need: &[ColId]) -> Result<Part> {
+        let mut b = b.clone();
+        // A condition must not change which rows a limit or a window sees.
+        let open = b.limit.is_none() && b.offset.is_none() && b.windows.is_empty();
+        let mut above = Vec::new();
+        for c in conds {
+            let mut used = Vec::new();
+            c.cols(&mut used);
+            let movable = |e: &Ex| !e.any(&|e| matches!(e.k, Kind::Sub(_))) && !e.volatile();
+            if !open || c.volatile() || !used.iter().all(|u| movable(&b.select[(u - rel.base) as usize])) {
+                above.push(c);
+                continue;
+            }
+            let inner = c.map(&mut |e| if let Kind::Col(i) = e.k { b.select[(i - rel.base) as usize].clone() } else { e });
+            if !b.grouped {
+                conjuncts(inner, &mut b.filter);
+                continue;
+            }
+            let mut ids = Vec::new();
+            inner.cols(&mut ids);
+            if !ids.is_empty() && ids.iter().all(|i| b.group.iter().any(|g| g.1 == *i)) {
+                // It concerns whole groups, so the others need not even be formed.
+                let group = &b.group;
+                let e = inner.map(&mut |e| if let Kind::Col(i) = e.k { group.iter().find(|g| g.1 == i).unwrap().0.clone() } else { e });
+                conjuncts(e, &mut b.filter);
+            } else {
+                conjuncts(inner, &mut b.having);
+            }
+        }
+        let mut wanted = need.to_vec();
+        add_cols(&above, &mut wanted);
+        let keep: Vec<usize> = (0..b.select.len()).filter(|i| b.distinct || wanted.contains(&(rel.base + *i as u32))).collect();
+        b.select = keep.iter().map(|&i| b.select[i].clone()).collect();
+        let cols: Vec<ColId> = keep.iter().map(|&i| rel.base + i as u32).collect();
+        let sel: f64 = above.iter().map(|c| self.selectivity(c)).product();
+        let plan = plan_block(b)?;
+        Ok(Part { plan: filter_plan(plan, remap_all(&above, &cols), sel), cols })
     }
 
     fn aggregate(&self, p: Part, group: &[(Ex, ColId)], aggs: &[(AggCall, ColId)]) -> Part {
@@ -917,6 +1044,7 @@ fn raw_pred(e: &Ex, base: ColId, preds: &mut Vec<RawPred>) -> bool {
             }
             false
         }
+        Kind::Cmp(_, a, b) if !a.ty.same_repr(b.ty) && b.ty != DataType::Null && a.ty != DataType::Null => false,
         Kind::Cmp(op, a, b) => {
             let (c, v, op) = match (col(a), b.as_const(), col(b), a.as_const()) {
                 (Some(c), Some(v), _, _) => (c, v, *op),
@@ -1089,6 +1217,25 @@ impl Plan {
                     _ => format!("Hash aggregate by {}: {}", list(keys), a.join(", ")),
                 }
             }
+            Node::Window { input, partition, order, calls } => {
+                kids.push(input);
+                let mut by = Vec::new();
+                if !partition.is_empty() {
+                    by.push(format!("partition by {}", list(partition)));
+                }
+                if !order.is_empty() {
+                    let k: Vec<String> = order.iter().map(|(e, d)| format!("{}{}", show(e), if *d { " DESC" } else { "" })).collect();
+                    by.push(format!("order by {}", k.join(", ")));
+                }
+                let f: Vec<String> = calls
+                    .iter()
+                    .map(|c| {
+                        let name = if let WinFn::Agg(a) = c.f { format!("{a:?}") } else { format!("{:?}", c.f) };
+                        format!("{}({})", name.to_uppercase(), list(&c.args))
+                    })
+                    .collect();
+                format!("Window {}  over: {}", f.join(", "), if by.is_empty() { "all rows".into() } else { by.join(" ") })
+            }
             Node::Sort { input, keys, limit, .. } => {
                 kids.push(input);
                 let k: Vec<String> = keys.iter().map(|(e, d)| format!("{}{}", show(e), if *d { " DESC" } else { "" })).collect();
@@ -1147,6 +1294,11 @@ impl Plan {
             Node::Agg { keys, aggs, .. } => {
                 v.extend(keys);
                 v.extend(aggs.iter().filter_map(|a| a.arg.as_ref()));
+            }
+            Node::Window { partition, order, calls, .. } => {
+                v.extend(partition);
+                v.extend(order.iter().map(|o| &o.0));
+                calls.iter().for_each(|c| v.extend(&c.args));
             }
             Node::Sort { keys, limit, offset, .. } => {
                 v.extend(keys.iter().map(|k| &k.0));

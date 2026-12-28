@@ -8,8 +8,10 @@
 pub mod agg;
 pub mod dml;
 pub mod expr;
+pub mod foreign;
 pub mod join;
 pub mod sort;
+pub mod window;
 
 use crate::db::Database;
 use crate::plan::*;
@@ -160,7 +162,7 @@ fn build<'a>(p: &'a Plan, cx: &'a Cx<'a>, sh: &'a Shared) -> Result<BoxOp<'a>> {
             skip: limit_value(offset, cx)?.unwrap_or(0),
             left: limit_value(limit, cx)?.unwrap_or(usize::MAX),
         }),
-        Node::Agg { .. } | Node::Sort { .. } | Node::SetOp { .. } => Box::new(Lazy { p, cx, out: None }),
+        Node::Agg { .. } | Node::Window { .. } | Node::Sort { .. } | Node::SetOp { .. } => Box::new(Lazy { p, cx, out: None }),
         Node::Union(v) => Box::new(Union { parts: v.iter(), cur: vec![].into_iter(), cx }),
     })
 }
@@ -206,6 +208,7 @@ pub fn run<L: Send>(p: &Plan, cx: &Cx, init: impl Fn() -> L + Sync, each: impl F
 pub fn collect(p: &Plan, cx: &Cx) -> Result<Vec<Batch>> {
     match &p.node {
         Node::Agg { input, keys, aggs } => return agg::run(input, keys, aggs, cx),
+        Node::Window { input, partition, order, calls } => return window::run(input, partition, order, calls, cx),
         Node::Sort { input, keys, limit, offset } => return sort::run(input, keys, limit, offset, cx),
         Node::SetOp { op, all, l, r } => return set_op(*op, *all, l, r, cx),
         // Projecting a materialized result keeps its order, so there is nothing to merge.

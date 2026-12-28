@@ -1,4 +1,4 @@
-//! The object tree: databases, tables, columns, indexes.
+//! The object tree: databases, tables, views, columns, indexes and constraints.
 
 use super::draw::Icon;
 use super::work::TableInfo;
@@ -7,6 +7,7 @@ use std::collections::{BTreeSet, HashMap};
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Kind {
     Database,
+    /// A table or view.
     Table,
     Column,
     Index,
@@ -100,18 +101,21 @@ impl Tree {
             match self.data.get(d) {
                 None => v.push(row(Kind::Note, 1, None, "Opening…", "", None, d, "")),
                 Some(Err(e)) => v.push(row(Kind::Note, 1, None, e, "", None, d, "")),
-                Some(Ok(t)) if t.is_empty() => v.push(row(Kind::Note, 1, None, "No tables", "", None, d, "")),
+                Some(Ok(t)) if t.is_empty() => v.push(row(Kind::Note, 1, None, "No tables or views", "", None, d, "")),
                 Some(Ok(tables)) => {
                     for t in tables {
                         let open = self.open_tables.contains(&(d.clone(), t.name.clone()));
-                        v.push(row(Kind::Table, 1, Some(Icon::Table), &t.name, "", Some(open), d, &t.name));
+                        v.push(row(Kind::Table, 1, Some(if t.view { Icon::View } else { Icon::Table }), &t.name, "", Some(open), d, &t.name));
                         if open {
+                            if let Some(e) = &t.error {
+                                v.push(row(Kind::Note, 2, None, e, "", None, d, &t.name));
+                            }
                             for c in &t.cols {
                                 let icon = if c.key { Icon::Key } else { Icon::Column };
                                 v.push(row(Kind::Column, 2, Some(icon), &c.name, &c.detail, None, d, &t.name));
                             }
                             for i in &t.indexes {
-                                v.push(row(Kind::Index, 2, Some(Icon::Index), &i.name, &i.detail, None, d, &t.name));
+                                v.push(row(Kind::Index, 2, Some(i.icon), &i.name, &i.detail, None, d, &t.name));
                             }
                         }
                     }

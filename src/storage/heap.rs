@@ -12,7 +12,7 @@ use super::wal::{Rec, Wal};
 use crate::txn::{Active, Snapshot, TxnMgr};
 use crate::types::*;
 use crate::util::*;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::*};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::*};
 use std::sync::{Arc, Mutex};
 
 /// Page number in the upper bits, slot in the lowest 16.
@@ -305,6 +305,7 @@ pub struct Writer {
 
 // ---------------------------------------------------------------- rows
 
+#[derive(PartialEq)]
 pub struct RowLayout {
     pub types: Vec<DataType>,
     pub nullable: Vec<bool>,
@@ -867,6 +868,64 @@ impl Heap {
         Ok(())
     }
 
+    /// Reads columns of all row versions on pages `from..to` that `keep` picks by the ids
+    /// of their inserting and deleting transactions.
+    pub fn read_pages(&self, from: u32, to: u32, cols: &[usize], keep: impl Fn(u64, u64) -> bool) -> Result<(Vec<Tid>, Vec<ColVec>)> {
+        let mut out: Vec<ColVec> = cols.iter().map(|&c| ColVec::new(self.layout.types[c].phys())).collect();
+        let (mut tids, mut offs) = (Vec::new(), Vec::new());
+        for pno in from..to {
+            self.with_page(pno, |p| {
+                offs.clear();
+                if page::kind(p) != page::K_HEAP {
+                    return Ok(());
+                }
+                for s in 0..page::nslots(p) {
+                    if let Some(o) = tuple_at(p, s).filter(|&o| keep(r64(p, o), r64(p, o + 8))) {
+                        offs.push(o as u32);
+                        tids.push(tid(pno, s));
+                    }
+                }
+                cols.iter().zip(&mut out).try_for_each(|(&c, v)| self.decode(p, &offs, c, v))
+            })?;
+        }
+        Ok((tids, out))
+    }
+
+    /// Goes through the whole heap that way, with several threads if it is large. Each
+    /// thread folds what it reads into a state of its own.
+    pub fn scan<L: Send>(
+        &self,
+        cols: &[usize],
+        cancel: &AtomicBool,
+        parallel: bool,
+        keep: impl Fn(u64, u64) -> bool + Sync,
+        init: impl Fn() -> L + Sync,
+        each: impl Fn(&mut L, &[Tid], &[ColVec]) -> Result<()> + Sync,
+    ) -> Result<Vec<L>> {
+        let (next, n) = (AtomicU32::new(0), self.rel.npages());
+        let work = || -> Result<L> {
+            let mut st = init();
+            loop {
+                crate::txn::check_cancel(cancel)?;
+                let from = next.fetch_add(32, Relaxed);
+                if from >= n {
+                    return Ok(st);
+                }
+                let (tids, out) = self.read_pages(from, (from + 32).min(n), cols, &keep)?;
+                if !tids.is_empty() {
+                    each(&mut st, &tids, &out)?;
+                }
+            }
+        };
+        if !parallel || n <= 64 {
+            return Ok(vec![work()?]);
+        }
+        std::thread::scope(|s| {
+            let h: Vec<_> = (0..crate::par::threads()).map(|_| s.spawn(work)).collect();
+            h.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+        })
+    }
+
     /// Reads columns of row versions regardless of visibility. All must exist.
     pub fn read_versions(&self, tids: &[Tid], cols: &[usize]) -> Result<Vec<ColVec>> {
         let mut out: Vec<ColVec> = cols.iter().map(|&c| ColVec::new(self.layout.types[c].phys())).collect();
@@ -887,6 +946,20 @@ impl Heap {
             })?;
         }
         Ok(out)
+    }
+
+    /// Whether this version is there and neither deleted nor about to be.
+    pub fn is_live(&self, t: Tid, own: u64) -> Result<bool> {
+        Ok(matches!(self.state(t, own)?, RowState::Live))
+    }
+    pub fn all_visible(&self, tids: &[Tid], snap: &Snapshot) -> Result<bool> {
+        for run in page_runs(tids) {
+            let sees = |p: &[u8], t: Tid| tuple_at(p, tid_slot(t)).is_some_and(|o| snap.visible(r64(p, o), r64(p, o + 8)));
+            if !self.with_page(tid_page(run[0]), |p| Ok(run.iter().all(|&t| sees(p, t))))? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     /// The latest state of a row, for uniqueness checks.

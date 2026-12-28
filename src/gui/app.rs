@@ -7,6 +7,7 @@ use super::tree::*;
 use super::win::*;
 use super::work::*;
 use dataarc_engine::engine::Engine;
+use dataarc_engine::sql::parser::quote;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -418,6 +419,9 @@ fn file_title(p: &Path) -> String {
 
 /// The query behind a table's row list.
 fn select_top(t: &TableInfo) -> String {
+    if t.cols.is_empty() {
+        return format!("SELECT TOP 1000 *\n  FROM {};", quote(&t.name));
+    }
     let cols: Vec<String> = t.cols.iter().map(|c| quote(&c.name)).collect();
     format!("SELECT TOP 1000\n       {}\n  FROM {};", cols.join(",\n       "), quote(&t.name))
 }
@@ -1341,7 +1345,7 @@ impl App {
                     Kind::Note => vec![item(Cmd::Refresh, "Refresh")],
                     _ => vec![
                         item(Cmd::OpenTable(i), "Select top 1000 rows"),
-                        item(Cmd::ScriptTable(i), "Script table as CREATE"),
+                        item(Cmd::ScriptTable(i), "Script as CREATE"),
                         item(Cmd::Copy, "Copy name"),
                         line(),
                         item(Cmd::Refresh, "Refresh"),

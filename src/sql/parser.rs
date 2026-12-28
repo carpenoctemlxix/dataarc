@@ -11,17 +11,17 @@ const MAX_DEPTH: usize = 400;
 const MAX_CHAIN: usize = 2000;
 
 /// Words that end an expression or table name rather than serve as an implicit alias.
-const RESERVED: [&str; 62] = [
+const RESERVED: [&str; 63] = [
     "SELECT", "FROM", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "OFFSET", "UNION", "INTERSECT", "EXCEPT", "JOIN", "INNER",
     "LEFT", "RIGHT", "FULL", "CROSS", "ON", "USING", "AS", "SET", "VALUES", "AND", "OR", "NOT", "IN", "IS", "LIKE", "BETWEEN",
     "CASE", "WHEN", "THEN", "ELSE", "END", "ASC", "DESC", "INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "BEGIN", "COMMIT",
     "ROLLBACK", "WITH", "FETCH", "FOR", "ILIKE", "ESCAPE", "TRUNCATE", "USE", "EXPLAIN", "VACUUM", "CHECKPOINT", "SAVEPOINT",
-    "RELEASE", "GO", "DISTINCT", "INTO", "NULL", "EXISTS", "TOP",
+    "RELEASE", "GO", "DISTINCT", "INTO", "NULL", "EXISTS", "TOP", "ALTER",
 ];
 
-const STARTERS: [&str; 20] = [
+const STARTERS: [&str; 21] = [
     "SELECT", "WITH", "VALUES", "INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "TRUNCATE", "USE", "BEGIN", "COMMIT", "ROLLBACK",
-    "SAVEPOINT", "RELEASE", "SET", "EXPLAIN", "VACUUM", "CHECKPOINT", "GO",
+    "SAVEPOINT", "RELEASE", "SET", "EXPLAIN", "VACUUM", "CHECKPOINT", "GO", "ALTER",
 ];
 
 pub struct Parsed {
@@ -39,10 +39,12 @@ struct Parser<'a> {
     /// See `left_deep`.
     below: usize,
     levels: usize,
+    /// The deepest nesting seen.
+    deepest: usize,
 }
 
 pub fn parse(src: &str) -> Result<Vec<Parsed>> {
-    let mut p = Parser { src, t: lex(src)?, i: 0, depth: 0, below: 0, levels: 0 };
+    let mut p = Parser { src, t: lex(src)?, i: 0, depth: 0, below: 0, levels: 0, deepest: 0 };
     let mut out = Vec::new();
     loop {
         while p.op(";") || p.kw("GO") {}
@@ -60,10 +62,51 @@ pub fn parse(src: &str) -> Result<Vec<Parsed>> {
     }
 }
 
-/// Parses a stored default expression.
+/// Parses a stored default or condition.
 pub fn parse_expr(src: &str) -> Result<Expr> {
-    let mut p = Parser { src, t: lex(src)?, i: 0, depth: 0, below: 0, levels: 0 };
+    let mut p = Parser { src, t: lex(src)?, i: 0, depth: 0, below: 0, levels: 0, deepest: 0 };
     p.expr()
+}
+
+/// Parses the stored query of a view. Also returns how deep its tree is, at most.
+pub fn parse_query(src: &str) -> Result<(Query, usize)> {
+    let mut p = Parser { src, t: lex(src)?, i: 0, depth: 0, below: 0, levels: 0, deepest: 0 };
+    let q = p.query()?;
+    if p.peek() != &Tok::Eof {
+        return p.unexpected("the end of the query");
+    }
+    Ok((q, p.deepest + p.below.max(p.levels)))
+}
+
+/// Replaces every column reference in an expression by `f(column name)`, without the table
+/// name in front if it had one.
+pub fn rewrite_columns(src: &str, f: impl Fn(&str) -> String) -> Result<String> {
+    let mut at = Vec::new();
+    parse_expr(src)?.walk(&mut |e| {
+        if let Expr::Col { name, pos, .. } = e {
+            at.push((*pos, name.clone()));
+        }
+    });
+    at.sort();
+    at.dedup();
+    let tokens = lex(src)?;
+    let (mut out, mut from) = (String::new(), 0);
+    for (pos, name) in at {
+        let mut i = tokens.iter().position(|t| t.pos == pos).unwrap();
+        while tokens[i + 1].tok == Tok::Op(".") {
+            i += 2;
+        }
+        out += &src[from..pos];
+        out += &quote(&f(&name));
+        from = tokens[i].end;
+    }
+    out += &src[from..];
+    Ok(out)
+}
+
+/// A name in brackets, or in quotes if it contains a bracket itself.
+pub fn quote(name: &str) -> String {
+    if name.contains(']') { format!("\"{}\"", name.replace('"', "\"\"")) } else { format!("[{name}]") }
 }
 
 impl Parser<'_> {
@@ -179,6 +222,7 @@ impl Parser<'_> {
     }
     fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         self.depth += 1;
+        self.deepest = self.deepest.max(self.depth);
         if self.depth > MAX_DEPTH {
             return syntax(self.pos(), "statement is nested too deeply");
         }
@@ -286,9 +330,37 @@ impl Parser<'_> {
                 self.need_op(")")?;
                 return Ok(Stmt::CreateIndex { name, table, cols, unique, if_not_exists });
             }
-            return self.unexpected("TABLE, INDEX or DATABASE");
+            let replace = !unique && (self.kws(&["OR", "REPLACE"]) || self.kws(&["OR", "ALTER"]));
+            if !unique && self.kw("VIEW") {
+                let mode = if replace {
+                    ViewMode::OrReplace
+                } else if self.if_not_exists() {
+                    ViewMode::IfNotExists
+                } else {
+                    ViewMode::New
+                };
+                return self.view(mode);
+            }
+            return self.unexpected("TABLE, VIEW, INDEX or DATABASE");
+        }
+        if self.kw("ALTER") {
+            if self.kw("VIEW") {
+                return self.view(ViewMode::Replace);
+            }
+            if self.kw("TABLE") {
+                return self.alter_table();
+            }
+            return self.unexpected("TABLE or VIEW");
         }
         if self.kw("DROP") {
+            if self.kw("VIEW") {
+                let if_exists = self.if_exists();
+                let mut names = vec![self.table_name()?.1];
+                while self.op(",") {
+                    names.push(self.table_name()?.1);
+                }
+                return Ok(Stmt::DropView { names, if_exists });
+            }
             if self.kw("TABLE") {
                 let if_exists = self.if_exists();
                 let mut names = vec![self.table_name()?.1];
@@ -307,7 +379,7 @@ impl Parser<'_> {
                 let table = if self.kw("ON") { Some(self.table_name()?.1) } else { None };
                 return Ok(Stmt::DropIndex { name, table, if_exists });
             }
-            return self.unexpected("TABLE, INDEX or DATABASE");
+            return self.unexpected("TABLE, VIEW, INDEX or DATABASE");
         }
         if self.kw("TRUNCATE") {
             self.kw("TABLE");
@@ -385,66 +457,238 @@ impl Parser<'_> {
         let if_not_exists = self.if_not_exists();
         let name = self.table_name()?.1;
         self.need_op("(")?;
-        let mut cols: Vec<ColumnSpec> = Vec::new();
-        let mut keys = Vec::new();
+        let (mut cols, mut constraints) = (Vec::new(), Vec::new());
         loop {
-            let cname = if self.kw("CONSTRAINT") { Some(self.ident("a constraint name")?) } else { None };
-            if self.kws(&["PRIMARY", "KEY"]) {
-                self.clustered();
-                keys.push(KeySpec { name: cname, cols: self.ident_list()?, primary: true });
-            } else if self.is_kw("UNIQUE") {
-                self.advance();
-                self.clustered();
-                keys.push(KeySpec { name: cname, cols: self.ident_list()?, primary: false });
-            } else if cname.is_some() {
-                return self.unexpected("PRIMARY KEY or UNIQUE");
-            } else {
-                let name = self.ident("a column name")?;
-                let ty = self.data_type()?;
-                let mut c = ColumnSpec { name, ty, not_null: false, identity: false, default: None, primary: false, unique: false };
-                loop {
-                    if self.kws(&["NOT", "NULL"]) {
-                        c.not_null = true;
-                    } else if self.kw("NULL") {
-                    } else if self.kws(&["PRIMARY", "KEY"]) {
-                        self.clustered();
-                        c.primary = true;
-                        c.not_null = true;
-                    } else if self.kw("UNIQUE") {
-                        c.unique = true;
-                    } else if self.kw("IDENTITY") {
-                        if self.op("(") {
-                            let ok = self.int("1")? == 1 && self.op(",") && self.int("1")? == 1;
-                            if !ok {
-                                return syntax(self.pos(), "only IDENTITY(1,1) is supported");
-                            }
-                            self.need_op(")")?;
-                        }
-                        c.identity = true;
-                        c.not_null = true;
-                    } else if self.kw("AUTO_INCREMENT") || self.kw("AUTOINCREMENT") {
-                        c.identity = true;
-                        c.not_null = true;
-                    } else if self.kw("DEFAULT") {
-                        let from = self.pos();
-                        self.additive()?;
-                        let text = self.src[from..self.t[self.i - 1].end].to_string();
-                        if text.contains(['\x1e', '\x1f']) {
-                            return syntax(from, "invalid character in the default");
-                        }
-                        c.default = Some(text);
-                    } else {
-                        break;
-                    }
-                }
-                cols.push(c);
+            match self.table_constraint()? {
+                Some(c) => constraints.push(c),
+                None => cols.push(self.column_spec(&mut constraints)?),
             }
             if !self.op(",") {
                 break;
             }
         }
         self.need_op(")")?;
-        Ok(Stmt::CreateTable { name, if_not_exists, cols, keys })
+        Ok(Stmt::CreateTable { name, if_not_exists, cols, constraints })
+    }
+
+    /// Source text of what `f` parses, for the catalog.
+    fn text_of<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<String> {
+        let from = self.pos();
+        f(self)?;
+        let text = &self.src[from..self.t[self.i - 1].end];
+        // These separate the fields of a catalog entry.
+        if text.contains(['\x1e', '\x1f']) {
+            return syntax(from, "invalid character in the expression");
+        }
+        Ok(text.to_string())
+    }
+    fn check(&mut self) -> Result<ConstraintKind> {
+        self.need_op("(")?;
+        let text = self.text_of(|p| p.expr())?;
+        self.need_op(")")?;
+        Ok(ConstraintKind::Check(text))
+    }
+    /// The part of a foreign key after REFERENCES.
+    fn references(&mut self, cols: Vec<String>) -> Result<ConstraintKind> {
+        let parent = self.table_name()?.1;
+        let parent_cols = if self.peek() == &Tok::Op("(") { self.ident_list()? } else { vec![] };
+        let (mut on_delete, mut on_update) = (RefAction::NoAction, RefAction::NoAction);
+        while self.is_kw("ON") {
+            self.advance();
+            let delete = self.kw("DELETE");
+            if !delete {
+                self.need_kw("UPDATE")?;
+            }
+            let a = if self.kws(&["NO", "ACTION"]) || self.kw("RESTRICT") {
+                RefAction::NoAction
+            } else if self.kw("CASCADE") {
+                RefAction::Cascade
+            } else if self.kws(&["SET", "NULL"]) {
+                RefAction::SetNull
+            } else if self.kws(&["SET", "DEFAULT"]) {
+                RefAction::SetDefault
+            } else {
+                return self.unexpected("NO ACTION, RESTRICT, CASCADE, SET NULL or SET DEFAULT");
+            };
+            *(if delete { &mut on_delete } else { &mut on_update }) = a;
+        }
+        Ok(ConstraintKind::Foreign { cols, parent, parent_cols, on_delete, on_update })
+    }
+
+    /// A constraint that stands on its own, if there is one here.
+    fn table_constraint(&mut self) -> Result<Option<ConstraintSpec>> {
+        let name = if self.kw("CONSTRAINT") { Some(self.ident("a constraint name")?) } else { None };
+        // Without a name in front, these words could also be columns.
+        let call = |p: &Self, n: usize| name.is_some() || p.peek_at(n) == &Tok::Op("(") || p.is_kw_at(n, "CLUSTERED") || p.is_kw_at(n, "NONCLUSTERED");
+        let kind = if self.is_kw("PRIMARY") && self.is_kw_at(1, "KEY") {
+            self.advance();
+            self.advance();
+            self.clustered();
+            ConstraintKind::Primary(self.key_cols()?)
+        } else if self.is_kw("UNIQUE") && call(self, 1) {
+            self.advance();
+            self.clustered();
+            ConstraintKind::Unique(self.key_cols()?)
+        } else if self.is_kw("CHECK") && call(self, 1) {
+            self.advance();
+            self.check()?
+        } else if self.kws(&["FOREIGN", "KEY"]) {
+            let cols = self.ident_list()?;
+            self.need_kw("REFERENCES")?;
+            self.references(cols)?
+        } else if name.is_some() {
+            return self.unexpected("PRIMARY KEY, UNIQUE, CHECK or FOREIGN KEY");
+        } else {
+            return Ok(None);
+        };
+        Ok(Some(ConstraintSpec { name, col: None, kind }))
+    }
+    /// Column names with an optional direction, which makes no difference to a key.
+    fn key_cols(&mut self) -> Result<Vec<String>> {
+        self.need_op("(")?;
+        let mut cols = Vec::new();
+        loop {
+            cols.push(self.ident("a column name")?);
+            if !self.kw("ASC") {
+                self.kw("DESC");
+            }
+            if !self.op(",") {
+                break;
+            }
+        }
+        self.need_op(")")?;
+        Ok(cols)
+    }
+
+    /// A column definition. Its constraints are added to `out`.
+    fn column_spec(&mut self, out: &mut Vec<ConstraintSpec>) -> Result<ColumnSpec> {
+        let name = self.ident("a column name")?;
+        let ty = self.data_type()?;
+        let mut c = ColumnSpec { name, ty, not_null: false, identity: false, default: None };
+        loop {
+            let named = if self.kw("CONSTRAINT") { Some(self.ident("a constraint name")?) } else { None };
+            let me = || vec![c.name.clone()];
+            let kind = if self.kws(&["PRIMARY", "KEY"]) {
+                self.clustered();
+                ConstraintKind::Primary(me())
+            } else if self.kw("UNIQUE") {
+                self.clustered();
+                ConstraintKind::Unique(me())
+            } else if self.kw("CHECK") {
+                self.check()?
+            } else if self.is_kw("REFERENCES") || self.kws(&["FOREIGN", "KEY"]) {
+                self.need_kw("REFERENCES")?;
+                self.references(me())?
+            } else if self.kws(&["NOT", "NULL"]) {
+                c.not_null = true;
+                continue;
+            } else if self.kw("NULL") {
+                continue;
+            } else if self.kw("DEFAULT") {
+                c.default = Some(self.text_of(|p| p.additive())?);
+                continue;
+            } else if named.is_some() {
+                return self.unexpected("a constraint");
+            } else if self.kw("IDENTITY") {
+                if self.op("(") {
+                    let ok = self.int("1")? == 1 && self.op(",") && self.int("1")? == 1;
+                    if !ok {
+                        return syntax(self.pos(), "only IDENTITY(1,1) is supported");
+                    }
+                    self.need_op(")")?;
+                }
+                c.identity = true;
+                c.not_null = true;
+                continue;
+            } else if self.kw("AUTO_INCREMENT") || self.kw("AUTOINCREMENT") {
+                c.identity = true;
+                c.not_null = true;
+                continue;
+            } else {
+                return Ok(c);
+            };
+            out.push(ConstraintSpec { name: named, col: Some(c.name.clone()), kind });
+        }
+    }
+
+    fn alter_table(&mut self) -> Result<Stmt> {
+        let table = self.table_name()?.1;
+        let mut actions = Vec::new();
+        // After a comma, ADD and DROP COLUMN need not be repeated.
+        let mut again = "";
+        loop {
+            let same = !["ADD", "DROP", "ALTER", "RENAME"].iter().any(|k| self.is_kw(k));
+            if self.kw("ADD") || (same && again == "ADD") {
+                again = "ADD";
+                if let Some(c) = self.table_constraint()? {
+                    actions.push(AlterAction::AddConstraint(c));
+                } else {
+                    self.kw("COLUMN");
+                    let mut more = Vec::new();
+                    actions.push(AlterAction::AddColumn(self.column_spec(&mut more)?));
+                    actions.extend(more.into_iter().map(AlterAction::AddConstraint));
+                }
+            } else if self.kw("DROP") || (same && again == "DROP") {
+                if self.kw("CONSTRAINT") {
+                    let if_exists = self.if_exists();
+                    actions.push(AlterAction::DropConstraint { name: self.ident("a constraint name")?, if_exists });
+                } else {
+                    again = "DROP";
+                    self.kw("COLUMN");
+                    let if_exists = self.if_exists();
+                    actions.push(AlterAction::DropColumn { name: self.ident("a column name")?, if_exists });
+                }
+            } else if self.kw("RENAME") {
+                again = "";
+                if self.kw("TO") {
+                    actions.push(AlterAction::RenameTable(self.table_name()?.1));
+                } else {
+                    self.kw("COLUMN");
+                    let from = self.ident("a column name")?;
+                    self.need_kw("TO")?;
+                    actions.push(AlterAction::RenameColumn(from, self.ident("a column name")?));
+                }
+            } else if self.kw("ALTER") {
+                again = "";
+                self.kw("COLUMN");
+                let col = self.ident("a column name")?;
+                actions.push(if self.kws(&["SET", "NOT", "NULL"]) {
+                    AlterAction::SetNotNull(col, true)
+                } else if self.kws(&["DROP", "NOT", "NULL"]) {
+                    AlterAction::SetNotNull(col, false)
+                } else if self.kws(&["SET", "DEFAULT"]) {
+                    AlterAction::SetDefault(col, Some(self.text_of(|p| p.additive())?))
+                } else if self.kws(&["DROP", "DEFAULT"]) {
+                    AlterAction::SetDefault(col, None)
+                } else {
+                    if !self.kws(&["SET", "DATA", "TYPE"]) {
+                        self.kw("TYPE");
+                    }
+                    let ty = self.data_type()?;
+                    let not_null = if self.kws(&["NOT", "NULL"]) {
+                        Some(true)
+                    } else if self.kw("NULL") {
+                        Some(false)
+                    } else {
+                        None
+                    };
+                    AlterAction::SetType { col, ty, not_null }
+                });
+            } else {
+                return self.unexpected("ADD, DROP, ALTER or RENAME");
+            }
+            if !self.op(",") {
+                return Ok(Stmt::AlterTable { table, actions });
+            }
+        }
+    }
+
+    fn view(&mut self, mode: ViewMode) -> Result<Stmt> {
+        let name = self.table_name()?.1;
+        let cols = if self.peek() == &Tok::Op("(") { self.ident_list()? } else { vec![] };
+        self.need_kw("AS")?;
+        let text = self.text_of(|p| p.query())?;
+        Ok(Stmt::CreateView { name, cols, text, mode })
     }
 
     fn clustered(&mut self) {
@@ -496,9 +740,24 @@ impl Parser<'_> {
                 }
                 DataType::Text(n.map(|n| n as u32))
             }
-            "DECIMAL" | "NUMERIC" | "MONEY" => {
-                return syntax(pos, format!("{} is not supported; use FLOAT, or BIGINT with a fixed scale", w.to_uppercase()))
+            "DECIMAL" | "NUMERIC" | "DEC" => {
+                let (mut p, mut s) = (MAX_DIGITS as u64, 0);
+                if self.op("(") {
+                    p = self.int("a precision")?;
+                    if self.op(",") {
+                        s = self.int("a scale")?;
+                    }
+                    self.need_op(")")?;
+                }
+                if p == 0 || p > MAX_DIGITS as u64 {
+                    return syntax(pos, format!("the precision must be between 1 and {MAX_DIGITS} digits"));
+                }
+                if s > p {
+                    return syntax(pos, "the scale must not exceed the precision");
+                }
+                DataType::Decimal(p as u8, s as u8)
             }
+            "MONEY" => DataType::Decimal(MAX_DIGITS, 4),
             _ => return syntax(pos, format!("unknown data type '{w}'")),
         };
         Ok(ty)
@@ -526,20 +785,7 @@ impl Parser<'_> {
             }
         }
         let body = self.body()?;
-        let mut order_by = Vec::new();
-        if self.kws(&["ORDER", "BY"]) {
-            loop {
-                let e = self.expr()?;
-                let desc = self.kw("DESC");
-                if !desc {
-                    self.kw("ASC");
-                }
-                order_by.push((e, desc));
-                if !self.op(",") {
-                    break;
-                }
-            }
-        }
+        let order_by = if self.kws(&["ORDER", "BY"]) { self.order_list()? } else { vec![] };
         let (mut limit, mut offset) = (None, None);
         loop {
             if limit.is_none() && self.kw("LIMIT") {
@@ -651,7 +897,91 @@ impl Parser<'_> {
         let filter = if self.kw("WHERE") { Some(self.expr()?) } else { None };
         let group_by = if self.kws(&["GROUP", "BY"]) { self.expr_list()? } else { vec![] };
         let having = if self.kw("HAVING") { Some(self.expr()?) } else { None };
-        Ok(Body::Select(Box::new(Select { distinct, top, items, from, filter, group_by, having })))
+        let mut windows = Vec::new();
+        if self.window_clause() {
+            self.advance();
+            loop {
+                let name = self.ident("a window name")?;
+                self.need_kw("AS")?;
+                windows.push((name, self.window_spec()?));
+                if !self.op(",") {
+                    break;
+                }
+            }
+        }
+        Ok(Body::Select(Box::new(Select { distinct, top, items, from, filter, group_by, having, windows })))
+    }
+
+    /// WINDOW is an ordinary word elsewhere, so look at what follows.
+    fn window_clause(&self) -> bool {
+        self.is_kw("WINDOW") && self.is_kw_at(2, "AS") && self.peek_at(3) == &Tok::Op("(")
+    }
+    fn window_spec(&mut self) -> Result<WindowSpec> {
+        self.need_op("(")?;
+        let partition = if self.kws(&["PARTITION", "BY"]) { self.expr_list()? } else { vec![] };
+        let order = if self.kws(&["ORDER", "BY"]) { self.order_list()? } else { vec![] };
+        let mut frame = None;
+        if self.is_kw("ROWS") || self.is_kw("RANGE") {
+            let rows = self.kw("ROWS");
+            if !rows {
+                self.advance();
+            }
+            let pos = self.pos();
+            let (lo, hi) = if self.kw("BETWEEN") {
+                let lo = self.edge()?;
+                self.need_kw("AND")?;
+                (lo, self.edge()?)
+            } else {
+                (self.edge()?, Edge::Current)
+            };
+            let rank = |e: Edge| match e {
+                Edge::Start => 0,
+                Edge::Preceding(_) => 1,
+                Edge::Current => 2,
+                Edge::Following(_) => 3,
+                Edge::End => 4,
+            };
+            if lo == Edge::End || hi == Edge::Start || rank(lo) > rank(hi) {
+                return syntax(pos, "the window frame ends before it starts");
+            }
+            if !rows && [lo, hi].iter().any(|e| matches!(e, Edge::Preceding(_) | Edge::Following(_))) {
+                return syntax(pos, "RANGE works with UNBOUNDED and CURRENT ROW only; use ROWS to count rows");
+            }
+            frame = Some(Frame { rows, lo, hi });
+        }
+        self.need_op(")")?;
+        Ok(WindowSpec { partition, order, frame })
+    }
+    fn edge(&mut self) -> Result<Edge> {
+        if self.kws(&["CURRENT", "ROW"]) {
+            return Ok(Edge::Current);
+        }
+        if self.kws(&["UNBOUNDED", "PRECEDING"]) {
+            return Ok(Edge::Start);
+        }
+        if self.kws(&["UNBOUNDED", "FOLLOWING"]) {
+            return Ok(Edge::End);
+        }
+        let n = self.int("CURRENT ROW, UNBOUNDED or a number of rows")?;
+        if self.kw("PRECEDING") {
+            return Ok(Edge::Preceding(n));
+        }
+        self.need_kw("FOLLOWING")?;
+        Ok(Edge::Following(n))
+    }
+    fn order_list(&mut self) -> Result<Vec<(Expr, bool)>> {
+        let mut v = Vec::new();
+        loop {
+            let e = self.expr()?;
+            let desc = self.kw("DESC");
+            if !desc {
+                self.kw("ASC");
+            }
+            v.push((e, desc));
+            if !self.op(",") {
+                return Ok(v);
+            }
+        }
     }
 
     fn select_item(&mut self) -> Result<SelectItem> {
@@ -686,7 +1016,7 @@ impl Parser<'_> {
         }
         match self.peek() {
             Tok::Quoted(_) => Ok(Some(self.ident("an alias")?)),
-            Tok::Word(w) if !Self::reserved(w) => Ok(Some(self.ident("an alias")?)),
+            Tok::Word(w) if !Self::reserved(w) && !self.window_clause() => Ok(Some(self.ident("an alias")?)),
             _ => Ok(None),
         }
     }
@@ -948,6 +1278,10 @@ impl Parser<'_> {
             let ty = if i32::try_from(i).is_ok() { DataType::Int } else { DataType::BigInt };
             return Ok(Expr::Lit(Value::Int(i), ty));
         }
+        // A plain fraction is exact. With an exponent, or too many digits, it is a FLOAT.
+        if let Some((v, p, s)) = parse_decimal(s).filter(|_| !s.contains(['e', 'E'])) {
+            return Ok(Expr::Lit(Value::Int(v), DataType::Decimal(p, s)));
+        }
         match s.parse::<f64>() {
             Ok(f) if f.is_finite() => Ok(Expr::Lit(Value::Float(f), DataType::Float)),
             _ => syntax(self.t[self.i.max(1) - 1].pos, "invalid number"),
@@ -1010,7 +1344,7 @@ impl Parser<'_> {
             }
             "CURRENT_TIMESTAMP" | "CURRENT_DATE" if !call => {
                 self.advance();
-                return Ok(Expr::Func { name: up, args: vec![], distinct: false, star: false, pos });
+                return Ok(Expr::Func { name: up, args: vec![], distinct: false, star: false, over: None, pos });
             }
             "DATE" | "TIMESTAMP" if matches!(self.peek_at(1), Tok::Str(_)) => {
                 self.advance();
@@ -1056,7 +1390,7 @@ impl Parser<'_> {
                 self.need_kw("FROM")?;
                 let e = self.expr()?;
                 self.need_op(")")?;
-                return Ok(Expr::Func { name: part, args: vec![e], distinct: false, star: false, pos });
+                return Ok(Expr::Func { name: part, args: vec![e], distinct: false, star: false, over: None, pos });
             }
             _ => {}
         }
@@ -1066,7 +1400,8 @@ impl Parser<'_> {
             self.advance();
             if self.op("*") {
                 self.need_op(")")?;
-                return Ok(Expr::Func { name: up, args: vec![], distinct: false, star: true, pos });
+                let over = self.over()?;
+                return Ok(Expr::Func { name: up, args: vec![], distinct: false, star: true, over, pos });
             }
             let distinct = self.kw("DISTINCT");
             let mut args = Vec::new();
@@ -1080,8 +1415,20 @@ impl Parser<'_> {
                 args.extend(self.expr_list()?);
             }
             self.need_op(")")?;
-            return Ok(Expr::Func { name: up, args, distinct, star: false, pos });
+            let over = self.over()?;
+            return Ok(Expr::Func { name: up, args, distinct, star: false, over, pos });
         }
         self.column(pos)
+    }
+
+    fn over(&mut self) -> Result<Option<Box<Over>>> {
+        // Unless a window follows, OVER is just an alias.
+        let named = matches!(self.peek_at(1), Tok::Quoted(_)) || matches!(self.peek_at(1), Tok::Word(w) if !Self::reserved(w));
+        if !self.is_kw("OVER") || !(named || self.peek_at(1) == &Tok::Op("(")) {
+            return Ok(None);
+        }
+        self.advance();
+        let pos = self.pos();
+        Ok(Some(Box::new(if named { Over::Named(self.ident("a window name")?, pos) } else { Over::Spec(self.window_spec()?) })))
     }
 }

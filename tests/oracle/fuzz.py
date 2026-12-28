@@ -81,6 +81,9 @@ class Gen:
     def __init__(self, r):
         self.r = r
         self.tables = {}  # name -> [(col, type)]
+        self.views = {}
+        self.keys = {}  # table -> {column: table referred to}
+        self.size = {}
         self.n = 0
 
     def pick(self, *a):
@@ -93,7 +96,8 @@ class Gen:
         if t == "i":
             return str(r.choice([0, 1, 2, 3, 5, 7, 10, 50, 100, 1000, -1, -3, r.randint(-20, 200)]))
         if t == "f":
-            return "%.2f" % (r.randint(-40, 400) / 4)
+            # With an exponent it is a FLOAT; without, DataArc would calculate in DECIMAL.
+            return "%.2fe0" % (r.randint(-40, 400) / 4)
         if t == "s":
             return "'%s'" % r.choice(WORDS)
         return r.choice(["(1=1)", "(1=0)"])
@@ -128,7 +132,7 @@ class Gen:
         if t == "f":
             return self.pick(
                 lambda: f"({e('f')} {self.pick('+', '-', '*')} {e('i')})", lambda: f"({e('f')} + {e('f')})",
-                lambda: f"({e('f')} / 4.0)", lambda: f"ABS({e('f')})", lambda: f"CAST({e('i')} AS FLOAT)")()
+                lambda: f"({e('f')} / 4e0)", lambda: f"ABS({e('f')})", lambda: f"CAST({e('i')} AS FLOAT)")()
         if t == "s":
             return self.pick(
                 lambda: f"UPPER({e('s')})", lambda: f"LOWER({e('s')})", lambda: f"({e('s')} || {e('s')})",
@@ -195,13 +199,43 @@ class Gen:
         if d > 0 and r.random() < 0.15:
             q, types, _ = self.query(d - 1, ordered=False)
             return f"({q}) {a}", [(a, f"c{i}", t) for i, t in enumerate(types)]
-        t = r.choice(list(self.tables))
-        return f"{t} {a}", [(a, c, y) for c, y in self.tables[t]]
+        every = {**self.tables, **self.views}
+        t = r.choice(list(every))
+        return f"{t} {a}", [(a, c, y) for c, y in every[t]]
+
+    def window(self, scope, unique):
+        """A window function and its type. `unique` names a column without duplicates. Without
+        one, only functions that treat equal rows alike have a defined result."""
+        r = self.r
+        part = ", ".join(self.col(scope, self.pick("i", "s", "b")) for _ in range(r.choice([0, 1, 1, 2])))
+        order = [self.col(scope, self.pick("i", "i", "f", "s")) + self.pick("", " DESC") for _ in range(r.choice([0, 1, 1, 2]))]
+        frame = ""
+        if unique:
+            order.append(unique + self.pick("", " DESC"))
+            edges = ["UNBOUNDED PRECEDING", f"{r.randint(2, 40)} PRECEDING", "1 PRECEDING", "CURRENT ROW", "1 FOLLOWING",
+                     f"{r.randint(2, 40)} FOLLOWING", "UNBOUNDED FOLLOWING"]
+            i = r.randint(0, 5)
+            frame = r.choice(["", f" ROWS BETWEEN {edges[i]} AND {edges[r.randint(max(i, 1), 6)]}"])
+        elif order and r.random() < 0.3:
+            frame = " RANGE BETWEEN " + r.choice(["UNBOUNDED PRECEDING AND CURRENT ROW", "CURRENT ROW AND UNBOUNDED FOLLOWING",
+                                                  "CURRENT ROW AND CURRENT ROW", "UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING"])
+        w = (f"PARTITION BY {part}" if part else "") + (" ORDER BY " + ", ".join(order) if order else "")
+        t = self.pick("i", "i", "f", "s")
+        any_ = self.col(scope, t)
+        n = self.pick("i", "f")
+        f = r.choice([("RANK()", "i", 0), ("DENSE_RANK()", "i", 0), ("PERCENT_RANK()", "f", 0), ("CUME_DIST()", "f", 0),
+                      ("COUNT(*)", "i", 1), (f"COUNT({any_})", "i", 1), (f"MIN({any_})", t, 1), (f"MAX({any_})", t, 1),
+                      (f"SUM({self.col(scope, n)})", n, 1), (f"AVG({self.col(scope, n)})", "f", 1)]
+                     + ([("ROW_NUMBER()", "i", 0), (f"NTILE({r.randint(1, 9)})", "i", 0),
+                         (f"{self.pick('LAG', 'LEAD')}({any_})", t, 0), (f"{self.pick('LAG', 'LEAD')}({any_}, {r.randint(0, 5)}, {self.lit(t)})", t, 0),
+                         (f"FIRST_VALUE({any_})", t, 1), (f"LAST_VALUE({any_})", t, 1), (f"NTH_VALUE({any_}, {r.randint(1, 5)})", t, 1)] if unique else []))
+        return f"{f[0]} OVER ({w}{frame if f[2] else ''})", f[1]
 
     def select(self, d):
         """Returns (sql, types)."""
         r = self.r
         sql, scope = self.source(d)
+        single = len(scope)
         for _ in range(r.choice([0, 0, 0, 1, 1, 1, 2, 2, 3])):
             s, sc = self.source(d if len(scope) < 10 else 0)
             kind = self.pick("JOIN", "JOIN", "JOIN", "LEFT JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL JOIN")
@@ -232,6 +266,10 @@ class Gen:
                 rt = "i" if f.startswith("COUNT") else "f" if f == "AVG" else t
                 sel.append(f if f == "COUNT(*)" else f"{f} {a})" if "(" in f else f"{f}({a})")
                 ty.append(rt)
+            if ke and r.random() < 0.2:
+                sel.append(r.choice([f"SUM(COUNT(*)) OVER (ORDER BY {ke[0]})", f"RANK() OVER (ORDER BY COUNT(*), {ke[0]})",
+                                     f"MAX(COUNT(*)) OVER (PARTITION BY {ke[-1]})"]))
+                ty.append("i")
             having = ""
             if r.random() < 0.25:
                 having = f" HAVING COUNT(*) {self.pick('>', '<', '=')} {r.randint(0, 5)}"
@@ -241,6 +279,12 @@ class Gen:
             q = "SELECT " + ", ".join(f"{s} AS c{i}" for i, s in enumerate(sel)) + f" FROM {sql}{where}{group}{having}"
             return q, ty
         sel = [self.ex(scope, t, 2) for t in types]
+        if r.random() < 0.2:
+            unique = f"{scope[0][0]}.id" if len(scope) == single and scope[0][1] == "id" else None
+            for _ in range(r.randint(1, 2)):
+                w, t = self.window(scope, unique)
+                sel.append(w)
+                types.append(t)
         dis = "DISTINCT " if r.random() < 0.12 else ""
         return f"SELECT {dis}" + ", ".join(f"{s} AS c{i}" for i, s in enumerate(sel)) + f" FROM {sql}{where}", types
 
@@ -275,8 +319,19 @@ class Gen:
         cols = [("id", "i")] + [(f"k{i}", self.pick("i", "i", "f", "s")) for i in range(r.randint(2, 6))]
         self.tables[name] = cols
         names = {"i": ["INT", "BIGINT"], "f": ["FLOAT"], "s": ["TEXT", "VARCHAR(40)"]}
-        out = [f"CREATE TABLE {name} (id INT PRIMARY KEY, " + ", ".join(f"{c} {r.choice(names[t])}" for c, t in cols[1:]) + ")"]
         n = r.choice([0, 3, 30, 300, 300, 3000, 12000])
+        self.size[name], self.keys[name] = n, {}
+        extra = ""
+        if r.random() < 0.35:
+            to = r.choice(list(self.tables))
+            cols.append(("ref", "i"))
+            self.keys[name]["ref"] = to
+            acts = ["NO ACTION", "CASCADE", "CASCADE", "SET NULL", "SET DEFAULT"]
+            extra += f", FOREIGN KEY (ref) REFERENCES {to} (id) ON DELETE {r.choice(acts)} ON UPDATE {r.choice(acts)}"
+        if r.random() < 0.4:
+            # Only rows that later changes add can break it.
+            extra += f", CHECK (NOT (id > 15000 AND id % 3 = 1 AND {self.check(cols)}))"
+        out = [f"CREATE TABLE {name} (id INT PRIMARY KEY, " + ", ".join(f"{c} {r.choice(names[t])}" for c, t in cols[1:]) + extra + ")"]
         for lo in range(0, n, 500):
             out.append(f"INSERT INTO {name} VALUES " + ", ".join(self.row(name, i) for i in range(lo, min(n, lo + 500))))
         for i in range(r.randint(0, 3)):
@@ -284,12 +339,61 @@ class Gen:
             out.insert(r.randint(1, len(out)), f"CREATE INDEX ix_{name}_{i} ON {name} ({', '.join(c)})")
         return out
 
+    def check(self, cols):
+        keep, self.tables = self.tables, {}
+        p = self.pred([("", c, t) for c, t in cols], 1)
+        self.tables = keep
+        return p
+
+    def view(self, name):
+        q, types, _ = self.query(1, ordered=False)
+        self.views[name] = [(f"c{i}", t) for i, t in enumerate(types)]
+        return f"CREATE VIEW {name} AS {q}"
+
+    def alter(self):
+        """A change of definition, and what to do here if it succeeds."""
+        r = self.r
+        t = r.choice(list(self.tables))
+        cols = self.tables[t]
+        self.n += 1
+        x = r.random()
+        if x < 0.4:
+            ty = self.pick("i", "f", "s")
+            d = self.lit(ty)
+            d = f" DEFAULT ({d})" if d != "NULL" else ""
+            c = f"n{self.n}"
+            return f"ALTER TABLE {t} ADD COLUMN {c} { {'i': 'INT', 'f': 'FLOAT', 's': 'TEXT'}[ty] }{d}", lambda: cols.append((c, ty))
+        # SQLite carries new names into views, DataArc leaves views alone.
+        if self.views:
+            return None
+        c = r.choice(cols[1:])
+        if x < 0.65:
+            return f"ALTER TABLE {t} DROP COLUMN {c[0]}", lambda: cols.remove(c)
+        if x < 0.85:
+            def rename():
+                cols[cols.index(c)] = (f"m{self.n}", c[1])
+                if c[0] in self.keys[t]:
+                    self.keys[t][f"m{self.n}"] = self.keys[t].pop(c[0])
+            return f"ALTER TABLE {t} RENAME COLUMN {c[0]} TO m{self.n}", rename
+
+        def move():
+            new = f"r{self.n}"
+            for d in (self.tables, self.size, self.keys):
+                d[new] = d.pop(t)
+            for k in self.keys.values():
+                for a, b in k.items():
+                    k[a] = new if b == t else b
+        return f"ALTER TABLE {t} RENAME TO r{self.n}", move
+
     def row(self, name, i):
         r = self.r
         v = [str(i)]
-        for _, t in self.tables[name][1:]:
+        for c, t in self.tables[name][1:]:
             if r.random() < 0.08:
                 v.append("NULL")
+            elif c in self.keys[name]:
+                n = self.size[self.keys[name][c]]
+                v.append(str(r.randrange(n)) if n else "NULL")
             elif t == "i":
                 v.append(str(r.randint(0, 30) if r.random() < 0.7 else r.randint(-5000, 5000)))
             elif t == "f":
@@ -320,7 +424,7 @@ class Gen:
 def worker(args):
     seed, seconds, exe, once = args
     end = time.time() + seconds
-    stats = {"queries": 0, "changes": 0, "rows": 0, "skipped": 0, "rounds": 0}
+    stats = {"queries": 0, "changes": 0, "alters": 0, "rows": 0, "skipped": 0, "rounds": 0}
     fails = []
     last, history = [""], []
     data = tempfile.mkdtemp(prefix="dataarc-fuzz-")
@@ -332,6 +436,7 @@ def worker(args):
             lite = sqlite3.connect(":memory:", isolation_level=None)
             lite.execute("PRAGMA case_sensitive_like=ON")
             lite.execute("PRAGMA automatic_index=ON")
+            lite.execute("PRAGMA foreign_keys=ON")
             stop = [0]
             lite.set_progress_handler(lambda: time.time() > stop[0], 10000)
             db = f"f{seed}"
@@ -371,7 +476,9 @@ def worker(args):
                     return True
                 if is_change:
                     history.append(sql)
-                    if not sql.startswith("CREATE") and n != cur.rowcount:
+                    # Rows that a cascade within the same table gets to first are not counted by SQLite.
+                    own = sql.startswith("DELETE") and sql.split()[2] in g.keys[sql.split()[2]].values()
+                    if sql[:2] not in ("CR", "AL") and not own and n != cur.rowcount:
                         fails.append((seed, sql, f"affected rows: sqlite {cur.rowcount}, dataarc {n}", history[:]))
                         return False
                     return True
@@ -388,10 +495,20 @@ def worker(args):
             for i in range(r.randint(1, 4)):
                 for s in g.create(f"t{i}"):
                     good = good and both(s, False, None)
+            for i in range(r.choice([0, 0, 1, 2])):
+                good = good and both(g.view(f"v{i}"), False, None)
             for k in range(60):
                 if not good or time.time() > end:
                     break
-                if r.random() < 0.25:
+                if r.random() < 0.05 and (a := g.alter()):
+                    before = len(history)
+                    good = both(a[0], False, None)
+                    stats["alters"] += 1
+                    if len(history) > before:
+                        a[1]()
+                        for t, cols in g.tables.items():
+                            good = good and both(f"SELECT * FROM {t}", False, [y for _, y in cols])
+                elif r.random() < 0.25:
                     s = g.change()
                     good = both(s, False, None)
                     stats["changes"] += 1
@@ -401,7 +518,9 @@ def worker(args):
                         assert not e, e
                     if good and x < 0.35:
                         t = s.split()[2 if s[0] != "U" else 1]
-                        good = both(f"SELECT * FROM {t}", False, [y for _, y in g.tables[t]])
+                        # Foreign keys can carry a change into other tables.
+                        for t in g.tables if any(g.keys.values()) else [t]:
+                            good = good and both(f"SELECT * FROM {t}", False, [y for _, y in g.tables[t]])
                 else:
                     s, types, ordered = g.query(2)
                     good = both(s, ordered, types)

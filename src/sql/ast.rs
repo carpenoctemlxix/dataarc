@@ -73,7 +73,67 @@ pub enum Expr {
     Scalar(Box<Query>),
     Case { operand: Option<Box<Expr>>, whens: Vec<(Expr, Expr)>, other: Option<Box<Expr>> },
     Cast(Box<Expr>, DataType),
-    Func { name: String, args: Vec<Expr>, distinct: bool, star: bool, pos: usize },
+    Func { name: String, args: Vec<Expr>, distinct: bool, star: bool, over: Option<Box<Over>>, pos: usize },
+}
+
+/// Where a window frame starts or ends.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Edge {
+    /// UNBOUNDED PRECEDING
+    Start,
+    Preceding(u64),
+    Current,
+    Following(u64),
+    /// UNBOUNDED FOLLOWING
+    End,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Frame {
+    /// ROWS counts rows. RANGE treats rows that are equal in the order as one.
+    pub rows: bool,
+    pub lo: Edge,
+    pub hi: Edge,
+}
+#[derive(Clone, Debug)]
+pub struct WindowSpec {
+    pub partition: Vec<Expr>,
+    pub order: Vec<(Expr, bool)>,
+    pub frame: Option<Frame>,
+}
+#[derive(Clone, Debug)]
+pub enum Over {
+    /// A window defined in the WINDOW clause.
+    Named(String, usize),
+    Spec(WindowSpec),
+}
+
+impl Expr {
+    /// Calls `f` on this node and on everything below it, except inside subqueries.
+    pub fn walk(&self, f: &mut dyn FnMut(&Expr)) {
+        f(self);
+        let mut go = |v: &[&Expr]| v.iter().for_each(|e| e.walk(f));
+        match self {
+            Expr::Lit(..) | Expr::Col { .. } | Expr::Exists(_) | Expr::Scalar(_) => {}
+            Expr::Neg(e) | Expr::Not(e) | Expr::IsNull(e, _) | Expr::Cast(e, _) | Expr::InQuery { e, .. } => go(&[e]),
+            Expr::Bin(_, a, b) => go(&[a, b]),
+            Expr::Like { e, pat, .. } => go(&[e, pat]),
+            Expr::Between { e, lo, hi, .. } => go(&[e, lo, hi]),
+            Expr::InList { e, list, .. } => {
+                go(&[e]);
+                list.iter().for_each(|e| go(&[e]));
+            }
+            Expr::Case { operand, whens, other } => {
+                operand.iter().chain(other).for_each(|e| go(&[e]));
+                whens.iter().for_each(|(a, b)| go(&[a, b]));
+            }
+            Expr::Func { args, over, .. } => {
+                args.iter().for_each(|e| go(&[e]));
+                if let Some(Over::Spec(w)) = over.as_deref() {
+                    w.partition.iter().chain(w.order.iter().map(|o| &o.0)).for_each(|e| go(&[e]));
+                }
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -107,6 +167,7 @@ pub struct Select {
     pub filter: Option<Expr>,
     pub group_by: Vec<Expr>,
     pub having: Option<Expr>,
+    pub windows: Vec<(String, WindowSpec)>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -148,15 +209,55 @@ pub struct ColumnSpec {
     pub not_null: bool,
     pub identity: bool,
     pub default: Option<String>,
-    pub primary: bool,
-    pub unique: bool,
+}
+
+/// What happens to the referencing rows when the referenced row goes away.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RefAction {
+    NoAction,
+    Cascade,
+    SetNull,
+    SetDefault,
 }
 
 #[derive(Clone, Debug)]
-pub struct KeySpec {
+pub enum ConstraintKind {
+    Primary(Vec<String>),
+    Unique(Vec<String>),
+    /// SQL text of the condition.
+    Check(String),
+    /// Without parent columns, the parent's primary key is meant.
+    Foreign { cols: Vec<String>, parent: String, parent_cols: Vec<String>, on_delete: RefAction, on_update: RefAction },
+}
+#[derive(Clone, Debug)]
+pub struct ConstraintSpec {
     pub name: Option<String>,
-    pub cols: Vec<String>,
-    pub primary: bool,
+    /// The column it was written next to, for making up a name.
+    pub col: Option<String>,
+    pub kind: ConstraintKind,
+}
+
+#[derive(Clone, Debug)]
+pub enum AlterAction {
+    AddColumn(ColumnSpec),
+    AddConstraint(ConstraintSpec),
+    DropColumn { name: String, if_exists: bool },
+    DropConstraint { name: String, if_exists: bool },
+    RenameColumn(String, String),
+    RenameTable(String),
+    SetType { col: String, ty: DataType, not_null: Option<bool> },
+    SetNotNull(String, bool),
+    SetDefault(String, Option<String>),
+}
+
+/// What CREATE VIEW does if the name is taken, or must be.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ViewMode {
+    New,
+    IfNotExists,
+    OrReplace,
+    /// ALTER VIEW
+    Replace,
 }
 
 #[derive(Clone, Debug)]
@@ -165,7 +266,11 @@ pub enum Stmt {
     Insert { table: String, cols: Vec<String>, source: Option<Query> },
     Update { table: String, alias: Option<String>, sets: Vec<(String, Expr)>, from: Option<TableRef>, filter: Option<Expr> },
     Delete { table: String, alias: Option<String>, filter: Option<Expr> },
-    CreateTable { name: String, if_not_exists: bool, cols: Vec<ColumnSpec>, keys: Vec<KeySpec> },
+    CreateTable { name: String, if_not_exists: bool, cols: Vec<ColumnSpec>, constraints: Vec<ConstraintSpec> },
+    AlterTable { table: String, actions: Vec<AlterAction> },
+    /// `text` is the source of the query.
+    CreateView { name: String, cols: Vec<String>, text: String, mode: ViewMode },
+    DropView { names: Vec<String>, if_exists: bool },
     DropTable { names: Vec<String>, if_exists: bool },
     Truncate(String),
     CreateIndex { name: String, table: String, cols: Vec<String>, unique: bool, if_not_exists: bool },

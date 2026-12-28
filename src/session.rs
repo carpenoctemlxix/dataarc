@@ -2,6 +2,7 @@
 
 use crate::bind::{assignable, Binder};
 use crate::db::*;
+use crate::ddl;
 use crate::engine::Engine;
 use crate::exec::dml::{self, Source};
 use crate::exec::expr::Ex;
@@ -405,17 +406,44 @@ fn run_statement(db: &Arc<Database>, txn: &mut Txn, s: &Stmt, cancel: &AtomicBoo
             }
             Ok(Outcome::Changed("deleted", dml::delete(db, txn, &t, &p, &cx)?))
         }
-        Stmt::CreateTable { name, if_not_exists, cols, keys } => {
-            if *if_not_exists && db.find_table(txn, name).is_some() {
+        Stmt::CreateTable { name, if_not_exists, cols, constraints } => {
+            if *if_not_exists && matches!(db.object(txn, name), Some(Object::Table(_))) {
                 return Ok(Outcome::Done(format!("Table {name} already exists")));
             }
-            create_table(db, txn, name, cols, keys, cancel)?;
+            db.statement_snapshot(txn);
+            let snap = txn.snap.as_ref().unwrap().snap.clone();
+            ddl::create_table(txn, name, cols, constraints, &context!(snap))?;
             Ok(Outcome::Done(format!("Table {name} created")))
+        }
+        Stmt::AlterTable { table, actions } => {
+            db.table(txn, table, LockMode::Exclusive, cancel)?;
+            db.statement_snapshot(txn);
+            let snap = txn.snap.as_ref().unwrap().snap.clone();
+            ddl::alter_table(txn, table, actions, &context!(snap))?;
+            Ok(Outcome::Done(format!("Table {table} altered")))
+        }
+        Stmt::CreateView { name, cols, text, mode } => {
+            db.statement_snapshot(txn);
+            let snap = txn.snap.as_ref().unwrap().snap.clone();
+            let done = ddl::create_view(txn, name, cols, text, *mode, &context!(snap))?;
+            Ok(Outcome::Done(match mode {
+                _ if !done => format!("View {name} already exists"),
+                ViewMode::Replace => format!("View {name} altered"),
+                _ => format!("View {name} created"),
+            }))
+        }
+        Stmt::DropView { names, if_exists } => {
+            for n in names {
+                if !*if_exists || db.object(txn, n).is_some() {
+                    db.drop_view(txn, n, cancel)?;
+                }
+            }
+            Ok(Outcome::Done(format!("View {} dropped", names.join(", "))))
         }
         Stmt::DropTable { names, if_exists } => {
             for n in names {
-                if !*if_exists || db.find_table(txn, n).is_some() {
-                    db.drop_table(txn, n, cancel)?;
+                if !*if_exists || db.object(txn, n).is_some() {
+                    db.drop_table(txn, n, names, cancel)?;
                 }
             }
             Ok(Outcome::Done(format!("Table {} dropped", names.join(", "))))
@@ -459,65 +487,4 @@ fn plan_of(db: &Arc<Database>, txn: &mut Txn, s: &Stmt, cancel: &AtomicBool) -> 
         }
         _ => err!(Bind, "EXPLAIN works on SELECT, INSERT ... SELECT, UPDATE and DELETE"),
     }
-}
-
-fn create_table(db: &Arc<Database>, txn: &mut Txn, name: &str, specs: &[ColumnSpec], keys: &[KeySpec], cancel: &AtomicBool) -> Result<()> {
-    let mut cols: Vec<ColumnDef> = Vec::new();
-    for s in specs {
-        if cols.iter().any(|c| c.name.eq_ignore_ascii_case(&s.name)) {
-            return err!(Bind, "column \"{}\" is defined twice", s.name);
-        }
-        if s.identity && !s.ty.is_int() {
-            return err!(Bind, "identity column \"{}\" must be an integer", s.name);
-        }
-        let c = ColumnDef { name: s.name.clone(), ty: s.ty, not_null: s.not_null, identity: s.identity, default: s.default.clone() };
-        if let Some(d) = &c.default {
-            let e = assignable(Binder::new(db, txn, cancel).constant(&parser::parse_expr(d)?)?, &c)?;
-            if let Some(v) = e.as_const() {
-                crate::exec::expr::cast(&Arc::new(ColVec::constant(v, e.ty.phys(), 1)), e.ty, c.ty, true)?;
-            }
-        }
-        cols.push(c);
-    }
-    if specs.iter().filter(|c| c.identity).count() > 1 {
-        return err!(Bind, "a table can have only one identity column");
-    }
-    if cols.is_empty() || cols.len() > 1000 {
-        return err!(Bind, "a table needs between 1 and 1000 columns");
-    }
-    let fixed = crate::storage::heap::RowLayout::new(&cols.iter().map(|c| (c.ty, true)).collect::<Vec<_>>()).fixed_size();
-    if fixed > db.store.pool.page_size / 2 {
-        return err!(Bind, "the table has too many columns for its page size");
-    }
-    let mut indexes: Vec<(Option<String>, Vec<usize>, bool, bool)> = Vec::new();
-    for (i, s) in specs.iter().enumerate() {
-        if s.primary {
-            indexes.push((None, vec![i], true, true));
-        }
-        if s.unique {
-            indexes.push((None, vec![i], true, false));
-        }
-    }
-    for k in keys {
-        let mut v = Vec::new();
-        for c in &k.cols {
-            let Some(i) = cols.iter().position(|d| d.name.eq_ignore_ascii_case(c)) else {
-                return err!(Bind, "key column \"{c}\" does not exist");
-            };
-            if v.contains(&i) {
-                return err!(Bind, "key column \"{c}\" is listed twice");
-            }
-            v.push(i);
-            if k.primary {
-                cols[i].not_null = true;
-            }
-        }
-        indexes.push((k.name.clone(), v, true, k.primary));
-    }
-    if indexes.iter().filter(|i| i.3).count() > 1 {
-        return err!(Bind, "a table can have only one primary key");
-    }
-    indexes.sort_by_key(|i| !i.3);
-    db.create_table(txn, name, cols, indexes, cancel)?;
-    Ok(())
 }

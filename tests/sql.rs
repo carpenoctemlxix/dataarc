@@ -29,7 +29,7 @@ fn types_and_literals() {
 #[test]
 fn arithmetic_errors_are_caught() {
     sql(|s| {
-        assert_eq!(one(s, "SELECT 7 / 2, -7 / 2, 7 % 3, 7 / 2.0, 1 + 2 * 3"), "3|-3|1|3.5|7");
+        assert_eq!(one(s, "SELECT 7 / 2, -7 / 2, 7 % 3, 7 / 2.0, 1 + 2 * 3"), "3|-3|1|3.500000|7");
         fails_with(s, "SELECT 1 / 0", Data);
         fails_with(s, "SELECT 9223372036854775807 + 1", Data);
         fails_with(s, "SELECT -9223372036854775807 - 2", Data);

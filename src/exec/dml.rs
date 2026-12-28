@@ -3,9 +3,11 @@
 //! All of them first compute the complete set of affected rows and only then change
 //! anything, so a statement never sees its own changes.
 
-use super::expr::{cast, Ex};
+use super::expr::{cast, cast_exact, Ex};
+use super::foreign::{settle, Gone, Written};
 use super::{collect, Cx};
-use crate::db::{Database, Table, Txn};
+use crate::bind::Binder;
+use crate::db::{Database, Table, TableDef, Txn};
 use crate::plan::Plan;
 use crate::storage::heap::{DeleteStop, Tid};
 use crate::txn::check_cancel;
@@ -25,17 +27,37 @@ pub enum Source {
     Plan(Plan),
 }
 
-fn check_nulls(t: &Table, cols: &[Arc<ColVec>], n: usize) -> Result<()> {
-    for (d, c) in t.def.cols.iter().zip(cols) {
-        if d.not_null && (0..n).any(|i| c.is_null(i)) {
-            return err!(Constraint, "column \"{}\" of table \"{}\" does not allow NULL", d.name, t.def.name);
+/// Enforces NOT NULL and CHECK on complete rows. `checks` are the bound conditions.
+pub fn check_rows(def: &TableDef, checks: &[Ex], b: &Batch, cx: &Cx) -> Result<()> {
+    for (d, c) in def.cols.iter().zip(&b.cols) {
+        if d.not_null && (0..b.len).any(|i| c.is_null(i)) {
+            return err!(Constraint, "column \"{}\" of table \"{}\" does not allow NULL", d.name, def.name);
+        }
+    }
+    for (d, e) in def.checks.iter().zip(checks) {
+        let v = e.eval_vec(b, Some(cx))?;
+        // A condition that comes out as NULL counts as met.
+        if (0..b.len).any(|i| v.get(i) == Value::Bool(false)) {
+            return err!(Constraint, "a row violates CHECK constraint \"{}\" of table \"{}\": {}", d.name, def.name, d.text);
         }
     }
     Ok(())
 }
+pub fn bind_checks(db: &Database, txn: &mut Txn, def: &TableDef, cx: &Cx) -> Result<Vec<Ex>> {
+    def.checks.iter().map(|c| Binder::new(db, txn, cx.cancel).check(def, &c.text)).collect()
+}
 
-fn store(db: &Database, txn: &mut Txn, t: &Table, b: &Batch, cx: &Cx) -> Result<()> {
-    check_nulls(t, &b.cols, b.len)?;
+/// Stores complete rows and returns where they went.
+pub fn store(db: &Database, txn: &mut Txn, t: &Table, b: &Batch, cx: &Cx) -> Result<Vec<Tid>> {
+    let checks = match t.checks.get() {
+        Some(c) => c,
+        None => {
+            let c = bind_checks(db, txn, &t.def, cx)?;
+            t.checks.get_or_init(|| c)
+        }
+    };
+    check_rows(&t.def, checks, b, cx)?;
+    let mut all = Vec::with_capacity(b.len);
     let mut at = 0;
     while at < b.len {
         let part = b.slice(at, (at + GROUP).min(b.len));
@@ -47,9 +69,10 @@ fn store(db: &Database, txn: &mut Txn, t: &Table, b: &Batch, cx: &Cx) -> Result<
             tids.extend(t.heap.insert(w, &tuples)?);
         }
         t.index_rows(db, txn, &part.cols, &tids, cx.cancel)?;
+        all.append(&mut tids);
         at += part.len;
     }
-    Ok(())
+    Ok(all)
 }
 
 /// Next free identity value, found once per table and session of the process.
@@ -76,8 +99,9 @@ fn identity_start(t: &Table, col: usize, cx: &Cx) -> Result<()> {
     Ok(())
 }
 
-pub fn insert(db: &Database, txn: &mut Txn, t: &Table, targets: &[usize], defaults: &[Option<Ex>], src: &Source, cx: &Cx) -> Result<usize> {
+pub fn insert(db: &Database, txn: &mut Txn, t: &Arc<Table>, targets: &[usize], defaults: &[Option<Ex>], src: &Source, cx: &Cx) -> Result<usize> {
     let mut total = 0;
+    let mut written = Vec::new();
     // Completes the given columns to full rows and stores them.
     let mut put = |txn: &mut Txn, given: Vec<Arc<ColVec>>, n: usize| -> Result<()> {
         let mut cols: Vec<Option<Arc<ColVec>>> = vec![None; t.def.cols.len()];
@@ -111,7 +135,12 @@ pub fn insert(db: &Database, txn: &mut Txn, t: &Table, targets: &[usize], defaul
             });
         }
         total += n;
-        store(db, txn, t, &Batch { cols: full, len: n, ord: 0 }, cx)
+        let rows = Batch { cols: full, len: n, ord: 0 };
+        let tids = store(db, txn, t, &rows, cx)?;
+        if !t.def.foreign.is_empty() {
+            written.push(Written { t: t.clone(), tids, rows, old: None });
+        }
+        Ok(())
     };
     match src {
         Source::Rows(rows) => {
@@ -132,7 +161,13 @@ pub fn insert(db: &Database, txn: &mut Txn, t: &Table, targets: &[usize], defaul
                         None => e.eval_const(Some(cx))?,
                     };
                     let direct = x.is_null() || (e.ty.is_int() && wide == DataType::BigInt) || (e.ty.is_text() && ty.is_text()) || e.ty == ty;
-                    if direct {
+                    let exact = match (&x, ty) {
+                        (Value::Int(i), DataType::Decimal(..)) if e.ty.is_exact() => cast_exact(*i, e.ty, ty),
+                        _ => None,
+                    };
+                    if let Some(x) = exact {
+                        v.push(&x);
+                    } else if direct {
                         v.push(&x);
                     } else {
                         let one = Arc::new(ColVec::constant(&x, e.ty.phys(), 1));
@@ -169,6 +204,7 @@ pub fn insert(db: &Database, txn: &mut Txn, t: &Table, targets: &[usize], defaul
             }
         }
     }
+    settle(db, txn, written, None, cx)?;
     Ok(total)
 }
 
@@ -177,7 +213,7 @@ fn in_column(e: Error, name: &str) -> Error {
 }
 
 /// Marks rows deleted, waiting for transactions that hold them.
-fn remove(db: &Database, txn: &mut Txn, t: &Table, tids: &[Tid], cx: &Cx) -> Result<()> {
+pub fn remove(db: &Database, txn: &mut Txn, t: &Table, tids: &[Tid], cx: &Cx) -> Result<()> {
     let mut at = 0;
     while at < tids.len() {
         check_cancel(cx.cancel)?;
@@ -211,21 +247,33 @@ fn targets(p: &Plan, cx: &Cx) -> Result<(Vec<Tid>, Batch)> {
     Ok((order.iter().map(|x| x.0 as Tid).collect(), b))
 }
 
-pub fn delete(db: &Database, txn: &mut Txn, t: &Table, p: &Plan, cx: &Cx) -> Result<usize> {
+pub fn delete(db: &Database, txn: &mut Txn, t: &Arc<Table>, p: &Plan, cx: &Cx) -> Result<usize> {
     let (tids, _) = targets(p, cx)?;
     remove(db, txn, t, &tids, cx)?;
-    Ok(tids.len())
+    let n = tids.len();
+    if n > 0 && !db.referencing(txn, &t.def.name).is_empty() {
+        settle(db, txn, vec![], Some(Gone { t: t.clone(), tids, new: None }), cx)?;
+    }
+    Ok(n)
 }
 
-pub fn update(db: &Database, txn: &mut Txn, t: &Table, p: &Plan, cx: &Cx) -> Result<usize> {
+pub fn update(db: &Database, txn: &mut Txn, t: &Arc<Table>, p: &Plan, cx: &Cx) -> Result<usize> {
     let (tids, b) = targets(p, cx)?;
     let mut cols = Vec::with_capacity(t.def.cols.len());
     for (i, d) in t.def.cols.iter().enumerate() {
         cols.push(cast(&b.cols[i + 1], p.types[i + 1], d.ty, true).map_err(|e| in_column(e, &d.name))?);
     }
-    check_nulls(t, &cols, b.len)?;
     // All old versions go before any new one comes, so shifting unique keys works.
     remove(db, txn, t, &tids, cx)?;
-    store(db, txn, t, &Batch { cols, len: b.len, ord: 0 }, cx)?;
-    Ok(tids.len())
+    let rows = Batch { cols, len: b.len, ord: 0 };
+    let new = store(db, txn, t, &rows, cx)?;
+    let n = tids.len();
+    let mut written = Vec::new();
+    if n > 0 && !t.def.foreign.is_empty() {
+        written.push(Written { t: t.clone(), tids: new.clone(), rows: rows.clone(), old: Some(tids.clone()) });
+    }
+    let referenced = n > 0 && !db.referencing(txn, &t.def.name).is_empty();
+    let gone = referenced.then(|| Gone { t: t.clone(), tids, new: Some((new, rows)) });
+    settle(db, txn, written, gone, cx)?;
+    Ok(n)
 }

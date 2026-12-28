@@ -24,7 +24,8 @@ pub enum Kind {
     Param(usize),
     Neg(Box<Ex>),
     Not(Box<Ex>),
-    /// Operands share one representation.
+    /// Operands share one representation, except that decimals may differ in scale. The
+    /// same goes for comparisons.
     Arith(BinOp, Box<Ex>, Box<Ex>),
     Cmp(BinOp, Box<Ex>, Box<Ex>),
     And(Vec<Ex>),
@@ -339,8 +340,16 @@ impl Ex {
                 Ok(col(Data::Bool(x.iter().map(|x| !x).collect()), v.nulls.clone()))
             }
             Kind::Arith(op, l, r) => {
+                let scales = (l.ty.scale(), r.ty.scale());
                 let (l, r) = (l.eval(b, cx)?, r.eval(b, cx)?);
-                if self.ty == DataType::Float { arith_float(*op, l, r, n) } else { arith_int(*op, l, r, n) }
+                match self.ty {
+                    DataType::Float => arith_float(*op, l, r, n),
+                    DataType::Decimal(_, s) => arith_decimal(*op, l, r, scales, s, n),
+                    _ => arith_int(*op, l, r, n),
+                }
+            }
+            Kind::Cmp(op, l, r) if l.ty.scale() != r.ty.scale() => {
+                Ok(compare_scaled(*op, l.eval(b, cx)?, r.eval(b, cx)?, (l.ty.scale(), r.ty.scale()), n))
             }
             Kind::Cmp(op, l, r) => compare(*op, l.eval(b, cx)?, r.eval(b, cx)?, n),
             Kind::And(v) => logic(v, b, cx, false),
@@ -610,6 +619,111 @@ fn arith_int(op: BinOp, l: Val, r: Val, n: usize) -> Result<Val> {
     Ok(col(Data::Int(v), nulls))
 }
 
+fn overflow<T>() -> Result<T> {
+    err!(Data, "numeric overflow: the result has more than {MAX_DIGITS} digits")
+}
+
+/// Exact arithmetic. The operands have the given scales, the result has scale `s`.
+fn arith_decimal(op: BinOp, l: Val, r: Val, (ls, rs): (u8, u8), s: u8, n: usize) -> Result<Val> {
+    let limit = pow10(MAX_DIGITS);
+    // A constant can move to the scale of the other side once, instead of in every row.
+    let lift = |v: Val, from: u8| match v {
+        Val::Const(Value::Int(x)) if from < s && matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mod) => match i64::try_from(rescale(x as i128, from, s)) {
+            Ok(x) => (Val::Const(Value::Int(x)), s),
+            Err(_) => (Val::Const(Value::Int(x)), from),
+        },
+        v => (v, from),
+    };
+    let ((l, ls), (r, rs)) = (lift(l, ls), lift(r, rs));
+    let plain = match op {
+        BinOp::Add | BinOp::Sub | BinOp::Mod => ls == s && rs == s,
+        BinOp::Mul => ls + rs == s,
+        _ => false,
+    };
+    if plain {
+        let v = arith_int(op, l, r, n)?;
+        if let Val::Vec(v) = &v {
+            let limit = limit as i64;
+            if v.ints().iter().enumerate().any(|(i, x)| (*x <= -limit || *x >= limit) && !v.is_null(i)) {
+                return overflow();
+            }
+        }
+        return Ok(v);
+    }
+    let mut out = Vec::with_capacity(n);
+    let mut nulls = vec![];
+    let up = ls.max(rs);
+    for i in 0..n {
+        let (Value::Int(x), Value::Int(y)) = (l.get(i), r.get(i)) else {
+            nulls.resize(i, false);
+            nulls.push(true);
+            out.push(0);
+            continue;
+        };
+        let (x, y) = (x as i128, y as i128);
+        if y == 0 && matches!(op, BinOp::Div | BinOp::Mod) {
+            return err!(Data, "division by zero");
+        }
+        let v = match op {
+            BinOp::Add => rescale(rescale(x, ls, up) + rescale(y, rs, up), up, s),
+            BinOp::Sub => rescale(rescale(x, ls, up) - rescale(y, rs, up), up, s),
+            BinOp::Mod => rescale(rescale(x, ls, up) % rescale(y, rs, up), up, s),
+            BinOp::Mul => rescale(x * y, ls + rs, s),
+            _ => {
+                let shift = s as i32 + rs as i32 - ls as i32;
+                if shift < 0 {
+                    div_round(x, y * pow10(-shift as u8))
+                } else if let Some(x) = pow10(shift as u8).checked_mul(x) {
+                    div_round(x, y)
+                } else {
+                    // Long division, one digit at a time.
+                    let (mut q, mut rest) = ((x / y).abs(), (x % y).abs());
+                    for _ in 0..shift {
+                        rest *= 10;
+                        q = q * 10 + rest / y.abs();
+                        rest %= y.abs();
+                        if q >= limit {
+                            return overflow();
+                        }
+                    }
+                    (q + (rest * 2 >= y.abs()) as i128) * if (x < 0) == (y < 0) { 1 } else { -1 }
+                }
+            }
+        };
+        if v.abs() >= limit {
+            return overflow();
+        }
+        out.push(v as i64);
+        if !nulls.is_empty() {
+            nulls.push(false);
+        }
+    }
+    Ok(col(Data::Int(out), nulls))
+}
+
+/// Compares exact numbers with different scales.
+fn compare_scaled(op: BinOp, l: Val, r: Val, (ls, rs): (u8, u8), n: usize) -> Val {
+    let up = ls.max(rs);
+    let mut out = ColVec::new(Phys::Bool);
+    for i in 0..n {
+        out.push(&match (l.get(i), r.get(i)) {
+            (Value::Int(x), Value::Int(y)) => {
+                let o = rescale(x as i128, ls, up).cmp(&rescale(y as i128, rs, up));
+                Value::Bool(match op {
+                    BinOp::Eq => o.is_eq(),
+                    BinOp::Ne => o.is_ne(),
+                    BinOp::Lt => o.is_lt(),
+                    BinOp::Le => o.is_le(),
+                    BinOp::Gt => o.is_gt(),
+                    _ => o.is_ge(),
+                })
+            }
+            _ => Value::Null,
+        });
+    }
+    Val::Vec(Arc::new(out))
+}
+
 fn arith_float(op: BinOp, l: Val, r: Val, n: usize) -> Result<Val> {
     let (v, nulls): (Vec<f64>, Vec<bool>) = match op {
         BinOp::Add => zip_op!(Float, l, r, n, |x: f64, y: f64| x + y),
@@ -794,6 +908,23 @@ impl Pattern {
 
 // ---------------------------------------------------------------- casts
 
+/// Converts an exact number to another numeric type. None if it does not fit.
+pub fn cast_exact(v: i64, from: DataType, to: DataType) -> Option<Value> {
+    use DataType::*;
+    Some(match to {
+        Float => Value::Float(decimal_to_f64(v, from.scale())),
+        Decimal(p, s) => {
+            let x = rescale(v as i128, from.scale(), s);
+            Value::Int(if x.abs() < pow10(p) { x as i64 } else { return None })
+        }
+        _ => {
+            let x = rescale(v as i128, from.scale(), 0) as i64;
+            let (lo, hi) = to.int_range();
+            Value::Int(if (lo..=hi).contains(&x) { x } else { return None })
+        }
+    })
+}
+
 /// Converts a column. `assign` applies the stricter rules for storing into a table: text
 /// that is too long is an error instead of being cut.
 pub fn cast(v: &Arc<ColVec>, from: DataType, to: DataType, assign: bool) -> Result<Arc<ColVec>> {
@@ -805,7 +936,45 @@ pub fn cast(v: &Arc<ColVec>, from: DataType, to: DataType, assign: bool) -> Resu
         return Ok(Arc::new(o));
     }
     let done = |d: Data| Ok(Arc::new(ColVec { data: d, nulls: v.nulls.clone() }));
+    if let (Decimal(p, _), Decimal(q, _)) = (from, to) {
+        if from.scale() == to.scale() && p <= q {
+            return Ok(v.clone());
+        }
+    }
+    if from.is_exact() && to.is_num() && (from.scale() > 0 || matches!((from, to), (Decimal(..), _) | (_, Decimal(..)))) {
+        let mut o = ColVec::new(to.phys());
+        for (i, &x) in v.ints().iter().enumerate() {
+            if v.is_null(i) {
+                o.push_null();
+                continue;
+            }
+            match cast_exact(x, from, to) {
+                Some(x) => o.push(&x),
+                None => return err!(Data, "value {} is out of range for {}", Value::Int(x).display(from), to.name()),
+            }
+        }
+        return Ok(Arc::new(o));
+    }
     match (&v.data, to) {
+        (Data::Float(_) | Data::Bool(_), Decimal(p, s)) => {
+            let mut o = ColVec::new(Phys::Int);
+            for i in 0..n {
+                let x = match v.get(i) {
+                    Value::Null => {
+                        o.push_null();
+                        continue;
+                    }
+                    Value::Bool(b) => b as i128 * pow10(s),
+                    // The shortest text that means this number is what a person would round.
+                    x => parse_scaled(&format!("{}", if let Value::Float(f) = x { f } else { 0.0 }), s).unwrap_or(pow10(38)),
+                };
+                if x.abs() >= pow10(p) {
+                    return err!(Data, "value {} is out of range for {}", v.get(i).display(from), to.name());
+                }
+                o.push(&Value::Int(x as i64));
+            }
+            Ok(Arc::new(o))
+        }
         (Data::Int(x), Timestamp) if from == Date => done(Data::Int(x.iter().map(|d| d * DAY_US).collect())),
         (Data::Int(x), Date) if from == Timestamp => done(Data::Int(x.iter().map(|d| d.div_euclid(DAY_US)).collect())),
         (Data::Int(x), _) if to.phys() == Phys::Int => {
@@ -868,6 +1037,10 @@ pub fn cast(v: &Arc<ColVec>, from: DataType, to: DataType, assign: bool) -> Resu
                         "true" | "t" | "yes" | "1" | "on" => Some(Value::Bool(true)),
                         "false" | "f" | "no" | "0" | "off" => Some(Value::Bool(false)),
                         _ => None,
+                    },
+                    Decimal(p, s) => match parse_scaled(t, s) {
+                        Some(x) if x.abs() >= pow10(p) => return err!(Data, "value {t} is out of range for {}", to.name()),
+                        x => x.map(|x| Value::Int(x as i64)),
                     },
                     Date => parse_date(t).or_else(|| parse_timestamp(t).map(|t| t.div_euclid(DAY_US))).map(Value::Int),
                     Timestamp => parse_timestamp(t).map(Value::Int),
@@ -959,6 +1132,11 @@ fn call(f: Func, a: Vec<Val>, args: &[Ex], ty: DataType, n: usize, cx: Option<&C
         Now => return Ok(Val::Const(V::Int(cx.unwrap().now))),
         Today => return Ok(Val::Const(V::Int(cx.unwrap().now.div_euclid(DAY_US)))),
         _ => {}
+    }
+    if let DataType::Decimal(_, s) = args[0].ty {
+        if matches!(f, Abs | Sign | Floor | Ceil | Round) {
+            return round_decimal(f, &a, s, ty.scale(), n);
+        }
     }
     // Fast paths over whole columns.
     if let (Val::Vec(v), 1) = (&a[0], a.len()) {
@@ -1174,6 +1352,44 @@ fn call(f: Func, a: Vec<Val>, args: &[Ex], ty: DataType, n: usize, cx: Option<&C
         out.push(&r);
     }
     Ok(if constant { Val::Const(out.get(0)) } else { Val::Vec(Arc::new(out)) })
+}
+
+/// ABS, SIGN, FLOOR, CEIL and ROUND of decimals. `s` is the scale going in, `to` the one
+/// coming out.
+fn round_decimal(f: Func, a: &[Val], s: u8, to: u8, n: usize) -> Result<Val> {
+    let mut out = ColVec::new(Phys::Int);
+    for i in 0..n {
+        let Value::Int(x) = a[0].get(i) else {
+            out.push_null();
+            continue;
+        };
+        let x = x as i128;
+        let v = match f {
+            Func::Abs => x.abs(),
+            Func::Sign => x.signum(),
+            Func::Floor => x.div_euclid(pow10(s)),
+            Func::Ceil => -(-x).div_euclid(pow10(s)),
+            _ => match a.get(1).map_or(Value::Int(0), |d| d.get(i)) {
+                Value::Int(d) if d >= s as i64 => rescale(x, s, to),
+                Value::Int(d) if d >= 0 => rescale(rescale(x, s, d as u8), d as u8, to),
+                // To tens, hundreds and so on.
+                Value::Int(d) if d >= -(MAX_DIGITS as i64) => {
+                    let k = pow10(-d as u8);
+                    div_round(x, k * pow10(s)) * k * pow10(to)
+                }
+                Value::Int(_) => 0,
+                _ => {
+                    out.push_null();
+                    continue;
+                }
+            },
+        };
+        if v.abs() >= pow10(MAX_DIGITS) {
+            return overflow();
+        }
+        out.push(&Value::Int(v as i64));
+    }
+    Ok(Val::Vec(Arc::new(out)))
 }
 
 pub fn cmp_values(a: &Value, b: &Value) -> std::cmp::Ordering {

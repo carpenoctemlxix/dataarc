@@ -24,20 +24,35 @@ chooses another place. One process at a time can open a database.
 
 | Area | Support |
 |---|---|
-| Schema | CREATE/DROP DATABASE, TABLE, INDEX; TRUNCATE; PRIMARY KEY, UNIQUE, NOT NULL, DEFAULT, IDENTITY |
-| Types | SMALLINT, INT, BIGINT, FLOAT, BOOLEAN, VARCHAR(n), TEXT, DATE, TIMESTAMP |
+| Schema | CREATE/DROP DATABASE, TABLE, INDEX, VIEW; ALTER TABLE; ALTER VIEW; TRUNCATE |
+| Constraints | PRIMARY KEY, UNIQUE, NOT NULL, CHECK, DEFAULT, IDENTITY; FOREIGN KEY with CASCADE, SET NULL and SET DEFAULT |
+| Types | SMALLINT, INT, BIGINT, DECIMAL(p,s) up to 18 digits, FLOAT, BOOLEAN, VARCHAR(n), TEXT, DATE, TIMESTAMP |
 | Changes | INSERT (also from SELECT), UPDATE (also FROM another table), DELETE |
 | Queries | WHERE, GROUP BY, HAVING, ORDER BY, DISTINCT, LIMIT/OFFSET, TOP, FETCH; inner, left, right, full and cross joins; subqueries, also correlated; WITH; UNION, INTERSECT, EXCEPT |
+| Window functions | ROW_NUMBER, RANK, DENSE_RANK, PERCENT_RANK, CUME_DIST, NTILE, LAG, LEAD, FIRST_VALUE, LAST_VALUE, NTH_VALUE and all aggregates; PARTITION BY, ORDER BY, ROWS and RANGE frames, named windows |
 | Transactions | BEGIN, COMMIT, ROLLBACK, savepoints; READ COMMITTED (default) and SNAPSHOT |
 | Maintenance | EXPLAIN, VACUUM, CHECKPOINT; vacuum, checkpoints and statistics also run on their own |
 
 `dataarc.conf` in the data directory can set `buffer_pool_mb` (512), `page_size` (8192, for new
 databases) and `checkpoint_mb` (256).
 
+Schema changes are part of transactions like everything else and can be rolled back. Some rules worth
+knowing:
+
+- A number with a point, such as `0.1`, is an exact DECIMAL; `1e-1` is a FLOAT. Results that do not fit
+  in 18 digits are an error, never a silent loss.
+- ALTER TABLE rewrites the table when rows change shape: ADD and DROP COLUMN, narrower types, SET NOT
+  NULL. Renames, wider types and constraints only change the definition; new constraints check the rows
+  that are there.
+- Foreign keys are checked at the end of each statement. An index on the referring columns is not made
+  for you, but makes deletes in the other table fast.
+- Views are queries by name; they are read-only and planned together with the query around them. A view
+  whose table was dropped or changed says so when used.
+
 ### Not there yet
 
-DECIMAL, ALTER TABLE, views, foreign keys, CHECK, window functions, recursive WITH, users and
-privileges, online backup, and remote connections. Sorts, joins and groupings must fit in memory;
+Users and privileges, recursive WITH, triggers and stored procedures, writing through views, RANGE
+frames with a distance, online backup, and remote connections. Sorts, joins and groupings must fit in memory;
 nothing spills to disk. Text compares by its bytes, so it is case-sensitive.
 
 ## How it works
@@ -53,23 +68,28 @@ nothing spills to disk. Text compares by its bytes, so it is case-sensitive.
 | SQL | `sql/`, `bind.rs` | Hand-written lexer and parser, name and type checking |
 | Optimizer | `plan.rs`, `stats.rs` | Cost-based join order and access paths from sampled statistics |
 | Execution | `exec/` | Works on column batches, in parallel on all cores |
+| Foreign keys | `exec/foreign.rs` | Each side writes first and then checks the newest state of the other, so no table locks are needed |
+| Schema changes | `ddl.rs` | A rewrite fills new files; the commit switches to them |
 | Window | `gui/` | Win32 and GDI; every tab has its own thread and session |
 
 ## Tests
 
     cargo test
     python tests/oracle/fuzz.py --seconds 60
+    python tests/oracle/decimals.py
 
-- `tests/sql.rs`: language, constraints, errors, transactions.
-- `tests/concurrency.rs`: isolation, lost updates, unique key races, deadlocks, schema changes
-  during writes, and heavy writing with a buffer pool much smaller than the data.
-- `tests/crash.rs`: kills the process in the middle of writing, tears and drops pages, cuts the log
+- `tests/sql.rs`: language, errors, transactions.
+- `tests/features.rs`: constraints, views, ALTER TABLE, DECIMAL, foreign keys, window functions.
+- `tests/concurrency.rs`: isolation, lost updates, unique and foreign key races, deadlocks, schema
+  changes during writes, and heavy writing with a buffer pool much smaller than the data.
+- `tests/crash.rs`: kills the process in the middle of writing or of ALTER TABLE, tears and drops pages, cuts the log
   at arbitrary places, and crashes recovery itself. Every committed change must survive and nothing
   uncommitted may. Lost power is simulated this way; no machine was actually unplugged.
-- `tests/oracle/fuzz.py`: runs random queries and changes on DataArc and on SQLite and compares every
-  answer.
+- `tests/oracle/fuzz.py`: runs random queries, changes and ALTER TABLEs on DataArc and on SQLite, with
+  views, CHECKs, foreign keys and window functions, and compares every answer.
+- `tests/oracle/decimals.py`: compares DECIMAL calculations with exact fractions in Python.
 
-SQLite comes with Python and serves only as a second opinion in the last test and in the benchmark.
+SQLite comes with Python and serves only as a second opinion in `fuzz.py` and in the benchmark.
 No part of it is in DataArc, and DataArc runs without it.
 
 ## Speed
@@ -79,18 +99,22 @@ with Windows 11. Data is in memory; writes are durable on both sides.
 
 | | DataArc | SQLite 3.50 | |
 |---|--:|--:|--:|
-| Load 2 million rows | 1369 ms | 2548 ms | 1.9x |
-| Create an index | 722 ms | 1922 ms | 2.7x |
-| Count with a filter | 7.4 ms | 134 ms | 18x |
-| Group by, 10 groups | 14.5 ms | 1534 ms | 106x |
-| Group by, 100,000 groups | 66 ms | 1653 ms | 25x |
-| Join and group | 45 ms | 2816 ms | 63x |
-| Sort, top 100 | 52 ms | 192 ms | 3.7x |
-| Correlated subquery | 137 ms | 16174 ms | 118x |
-| Delete a tenth of the rows | 371 ms | 1440 ms | 3.9x |
-| Update a tenth of the rows | 1437 ms | 893 ms | **0.6x** |
-| Load 100,000 customers | 128 ms | 75 ms | **0.6x** |
-| 20 rows by index | 0.3 ms | under 0.1 ms | **0.1x** |
+| Load 2 million rows | 2451 ms | 2979 ms | 1.2x |
+| Create an index | 858 ms | 2313 ms | 2.7x |
+| Count with a filter | 12.8 ms | 169 ms | 13x |
+| Group by, 10 groups | 14.2 ms | 1615 ms | 114x |
+| Group by, 100,000 groups | 69 ms | 1809 ms | 26x |
+| Join and group | 42 ms | 3127 ms | 74x |
+| Sort, top 100 | 52 ms | 193 ms | 3.7x |
+| Correlated subquery | 201 ms | 19434 ms | 97x |
+| Running total and row number per customer | 454 ms | 5034 ms | 11x |
+| Insert 200,000 rows with a foreign key | 149 ms | 270 ms | 1.8x |
+| Delete a tenth of the rows | 359 ms | 1592 ms | 4.4x |
+| Update a tenth of the rows | 1386 ms | 922 ms | **0.7x** |
+| Load 100,000 customers | 231 ms | 152 ms | **0.7x** |
+| 20 rows by index | 0.2 ms | under 0.1 ms | **0.1x** |
+
+All from one run. Loads and updates depend on the disk and vary a lot from run to run.
 
 Read this with care. SQLite is a small embedded library that runs a query mostly on one core. DataArc
 uses all of them and works on columns, which suits large queries. For tiny queries SQLite is faster:
